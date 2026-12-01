@@ -7,6 +7,7 @@ import {
   ChevronRightIcon,
   FileTextIcon,
   FolderIcon,
+  GridIcon,
   PenLineIcon,
   PlusIcon,
   RotateCcwIcon,
@@ -17,6 +18,7 @@ import {
 import { deleteTask, listTasks } from '../../services/tasks';
 import { deleteWorkspace } from '../../services/workspaces';
 import { matchRules, parseDate } from '../../utils/alertRules';
+import GanttChart from './GanttChart';
 import TaskDrawer from './TaskDrawer';
 import './Workspace.css';
 
@@ -207,6 +209,22 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
   const [status, setStatus] = useState('all');
   const [deadline, setDeadline] = useState('all');
   const [alertsOnly, setAlertsOnly] = useState(false);
+  // 'board' (Kanban) or 'timeline' (Gantt); remembered in this browser
+  const [view, setView] = useState(() => {
+    try {
+      return localStorage.getItem('athena:workspace-view') === 'timeline' ? 'timeline' : 'board';
+    } catch {
+      return 'board';
+    }
+  });
+  const changeView = (next) => {
+    setView(next);
+    try {
+      localStorage.setItem('athena:workspace-view', next);
+    } catch {
+      // storage unavailable (private window): the choice just isn't remembered
+    }
+  };
   // Sort choice per Kanban column, keyed by status; missing means 'default'
   const [columnSort, setColumnSort] = useState({});
   const [dbTasks, setDbTasks] = useState([]);
@@ -409,6 +427,24 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
                 onChange={(e) => setQuery(e.target.value)}
               />
             </label>
+            <div className="ws-view-toggle" role="group" aria-label="View">
+              <button
+                type="button"
+                className={view === 'board' ? 'ws-view-toggle__btn--on' : ''}
+                aria-pressed={view === 'board'}
+                onClick={() => changeView('board')}
+              >
+                <GridIcon width={13} height={13} /> Board
+              </button>
+              <button
+                type="button"
+                className={view === 'timeline' ? 'ws-view-toggle__btn--on' : ''}
+                aria-pressed={view === 'timeline'}
+                onClick={() => changeView('timeline')}
+              >
+                <CalendarIcon width={13} height={13} /> Timeline
+              </button>
+            </div>
           </div>
 
           <div className="ws-toolbar__row ws-toolbar__row--filters">
@@ -457,7 +493,19 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
 
         {loadError && <p className="ws-load-error" role="alert">{loadError}</p>}
 
+        {/* ---------- Timeline (Gantt) ---------- */}
+        {view === 'timeline' && (
+          <GanttChart
+            tasks={visibleTasks.filter((t) => columns.some((c) => c.status === t.status))}
+            columns={columns}
+            getAlert={alertFor}
+            onEdit={(t) => setDrawer({ task: t.row })}
+            today={today}
+          />
+        )}
+
         {/* ---------- Kanban board ---------- */}
+        {view === 'board' && (
         <section className="ws-board" aria-label="Kanban board">
           {columns.map((col) => {
             const sortKey = columnSort[col.status] || 'default';
@@ -500,6 +548,7 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
             );
           })}
         </section>
+        )}
       </main>
 
       {drawer && (

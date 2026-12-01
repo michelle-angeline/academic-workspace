@@ -1,0 +1,325 @@
+/* Timeline (Gantt) view on the Workspace page.
+   Bar colors are deeper steps of the board's column hues, checked for color-blind separation and
+   3:1 contrast on white. To Do stays a neutral gray ("not started"). */
+
+.gantt {
+  --g-ink: #131b2e;
+  --g-muted: #3e484f;
+  --g-subtle: #6e7980;
+  --g-line: rgba(19, 27, 46, 0.07);
+  --g-label-width: 240px;
+  --g-todo: #94a3b8;
+  --g-progress: #0284c7;
+  --g-review: #7c3aed;
+  --g-done: #059669;
+  --g-overdue: #ba1a1a;
+  --g-today: #ea580c;
+
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+}
+
+.gantt__empty {
+  padding: 32px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ws-subtle, #6e7980);
+  text-align: center;
+}
+
+/* ---------- Legend ---------- */
+.gantt__legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--g-muted);
+}
+
+.gantt__legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.gantt__legend-note {
+  margin-left: auto;
+  font-weight: 400;
+  color: var(--g-subtle);
+}
+
+.gantt__swatch {
+  width: 14px;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--sw);
+}
+
+.gantt__swatch--todo { --sw: var(--g-todo); }
+.gantt__swatch--progress { --sw: var(--g-progress); }
+.gantt__swatch--review { --sw: var(--g-review); }
+.gantt__swatch--done { --sw: var(--g-done); }
+
+.gantt__swatch--today {
+  width: 2px;
+  height: 14px;
+  border-radius: 1px;
+  background: var(--g-today);
+}
+
+.gantt__swatch--overdue {
+  background: var(--g-todo);
+  box-shadow: inset -4px 0 0 var(--g-overdue);
+}
+
+/* ---------- Chart body ---------- */
+.gantt__scroll {
+  overflow-x: auto;
+}
+
+.gantt__inner {
+  position: relative;
+  min-width: 760px;
+}
+
+.gantt__row {
+  display: grid;
+  grid-template-columns: var(--g-label-width) 1fr;
+  align-items: center;
+  min-height: 34px;
+}
+
+.gantt__label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding-right: 16px;
+  font-size: 13px;
+  color: var(--g-ink);
+}
+
+.gantt__title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.gantt__warn {
+  flex-shrink: 0;
+  color: var(--g-overdue);
+}
+
+.gantt__track {
+  position: relative;
+  align-self: stretch;
+}
+
+/* Axis */
+.gantt__row--axis {
+  min-height: 40px;
+  border-bottom: 1px solid var(--g-line);
+}
+
+.gantt__label--axis {
+  font-family: 'Outfit', sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.44px;
+  text-transform: uppercase;
+  color: var(--g-subtle);
+}
+
+.gantt__tick,
+.gantt__today-label {
+  position: absolute;
+  bottom: 6px;
+  transform: translateX(-50%);
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--g-subtle);
+  white-space: nowrap;
+}
+
+/* Sits on its own line above the tick labels so the two never collide */
+.gantt__today-label {
+  top: 2px;
+  bottom: auto;
+  font-family: 'Outfit', sans-serif;
+  font-weight: 700;
+  color: var(--g-today);
+}
+
+/* Gridlines + today line, spanning all rows behind the bars */
+.gantt__grid {
+  position: absolute;
+  top: 40px;
+  bottom: 0;
+  left: var(--g-label-width);
+  right: 0;
+  pointer-events: none;
+}
+
+.gantt__gridline,
+.gantt__today {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--g-line);
+}
+
+.gantt__today {
+  width: 2px;
+  margin-left: -1px;
+  background: var(--g-today);
+  opacity: 0.8;
+}
+
+/* Status groups */
+.gantt__group--todo { --bar: var(--g-todo); }
+.gantt__group--progress { --bar: var(--g-progress); }
+.gantt__group--review { --bar: var(--g-review); }
+.gantt__group--done { --bar: var(--g-done); }
+
+.gantt__row--group {
+  min-height: 30px;
+  margin-top: 6px;
+}
+
+.gantt__group-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--g-muted);
+}
+
+.gantt__group-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 9999px;
+  background: var(--bar);
+}
+
+.gantt__group-count {
+  padding: 0 7px;
+  border-radius: 9999px;
+  background: #eaedff;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  line-height: 18px;
+}
+
+/* Bars: the button is a taller hit target; the visible fill is a thin rounded bar */
+.gantt .gantt__bar {
+  position: absolute;
+  top: 50%;
+  min-width: 10px;
+  height: 24px;
+  padding: 0;
+  border: none;
+  background: none;
+  transform: translateY(-50%);
+  cursor: pointer;
+}
+
+.gantt__bar-fill {
+  display: block;
+  height: 12px;
+  border-radius: 4px;
+  background: var(--bar);
+  box-shadow: 0 0 0 2px #fff;
+  transition: filter 0.12s;
+}
+
+.gantt__bar:hover .gantt__bar-fill,
+.gantt__bar:focus-visible .gantt__bar-fill {
+  filter: brightness(0.88);
+}
+
+.gantt__bar:focus-visible {
+  outline: 2px solid var(--g-progress);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+/* Overdue: a red end-cap at the deadline (plus the warning icon and "Overdue" text) */
+.gantt__bar--overdue .gantt__bar-fill {
+  box-shadow: 0 0 0 2px #fff, inset -5px 0 0 var(--g-overdue);
+}
+
+.gantt .gantt__no-deadline {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  padding: 0;
+  border: none;
+  background: none;
+  transform: translateY(-50%);
+  font-size: 12px;
+  font-style: italic;
+  color: var(--g-subtle);
+  cursor: pointer;
+}
+
+.gantt .gantt__no-deadline:hover {
+  color: var(--g-progress);
+  text-decoration: underline;
+}
+
+/* Tooltip */
+.gantt__tooltip {
+  position: absolute;
+  z-index: 5;
+  max-width: 260px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #fff;
+  box-shadow: 0 8px 24px rgba(19, 27, 46, 0.16);
+  transform: translateX(-50%);
+  font-size: 12px;
+  line-height: 18px;
+}
+
+.gantt__tooltip--above {
+  transform: translate(-50%, -100%);
+  color: var(--g-muted);
+  pointer-events: none;
+}
+
+.gantt__tooltip-title {
+  margin-bottom: 2px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--g-ink);
+}
+
+.gantt__tooltip-alert {
+  margin-top: 4px;
+  font-weight: 600;
+  color: var(--g-ink);
+}
+
+.gantt__tooltip-alert--overdue {
+  color: var(--g-overdue);
+}
+
+@media (max-width: 640px) {
+  .gantt {
+    --g-label-width: 150px;
+    padding: 14px;
+  }
+
+  .gantt__legend-note {
+    margin-left: 0;
+  }
+}

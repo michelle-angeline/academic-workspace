@@ -344,6 +344,42 @@
   gap: 16px;
 }
 
+/* Board / Timeline switch */
+.ws-view-toggle {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-left: auto;
+  padding: 3px;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: var(--ws-card-shadow);
+}
+
+.ws-content .ws-view-toggle button {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 14px;
+  border: none;
+  border-radius: 9999px;
+  background: none;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ws-muted);
+  cursor: pointer;
+}
+
+.ws-content .ws-view-toggle button:hover {
+  background: var(--ws-field);
+}
+
+.ws-content .ws-view-toggle .ws-view-toggle__btn--on,
+.ws-content .ws-view-toggle .ws-view-toggle__btn--on:hover {
+  background: var(--ws-primary);
+  color: #fff;
+}
+
 .ws-toolbar__row--filters {
   flex-wrap: wrap;
   justify-content: space-between;
