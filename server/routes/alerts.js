@@ -17,9 +17,10 @@ async function syncAlerts(userId) {
   const [tasks] = await pool.query(
     `SELECT t.*, w.workspace_name
        FROM task t JOIN workspace w ON w.workspace_id = t.workspace_id
-      WHERE w.user_id = ?`,
+      WHERE w.user_id = ? AND w.deleted_at IS NULL`,
     [userId]
   );
+  // Includes alerts of workspaces in the Recycle Bin, so they get removed as stale below
   const [existing] = await pool.query(
     `SELECT a.* FROM alert a
        JOIN task t ON t.task_id = a.task_id
@@ -63,7 +64,7 @@ async function syncAlerts(userId) {
     `SELECT a.* FROM alert a
        JOIN task t ON t.task_id = a.task_id
        JOIN workspace w ON w.workspace_id = t.workspace_id
-      WHERE w.user_id = ?`,
+      WHERE w.user_id = ? AND w.deleted_at IS NULL`,
     [userId]
   );
   const rank = (row) => RULE_ORDER.indexOf(KIND_BY_TYPE[row.alert_type]);
@@ -102,7 +103,7 @@ router.patch('/read-all', async (req, res) => {
        JOIN task t ON t.task_id = a.task_id
        JOIN workspace w ON w.workspace_id = t.workspace_id
         SET a.is_read = 1
-      WHERE w.user_id = ? AND a.is_read = 0`,
+      WHERE w.user_id = ? AND w.deleted_at IS NULL AND a.is_read = 0`,
     [userId]
   );
   res.json({ message: 'Alerts marked as read', updated: result.affectedRows });

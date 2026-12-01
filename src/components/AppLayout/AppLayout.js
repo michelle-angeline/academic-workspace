@@ -10,6 +10,7 @@ import {
   SearchIcon,
   SettingsIcon,
   SproutIcon,
+  TrashIcon,
 } from '../Icons';
 import './AppLayout.css';
 
@@ -94,6 +95,15 @@ function AppLayout({ user, workspaces, active, activeWorkspaceId, onNavigate, on
             <SproutIcon width={18} height={18} />
             Weekly Reflection
             {reflectionSubmitted === false && <span className="dash-nav__due">Sunday Due</span>}
+          </button>
+          <button
+            type="button"
+            className={`dash-nav__item ${active === 'recycle-bin' ? 'dash-nav__item--active' : ''}`}
+            aria-current={active === 'recycle-bin' ? 'page' : undefined}
+            onClick={() => onNavigate('recycle-bin')}
+          >
+            <TrashIcon width={18} height={18} />
+            Recycle Bin
           </button>
         </nav>
 

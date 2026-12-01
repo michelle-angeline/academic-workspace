@@ -7,6 +7,7 @@ import NewWorkspace from './pages/NewWorkspace/NewWorkspace';
 import Workspace from './pages/Workspace/Workspace';
 import EarlyAlerts from './pages/EarlyAlerts/EarlyAlerts';
 import WeeklyReflection from './pages/WeeklyReflection/WeeklyReflection';
+import RecycleBin from './pages/RecycleBin/RecycleBin';
 import { listWorkspaces } from './services/workspaces';
 
 function App() {
@@ -36,6 +37,12 @@ function App() {
   };
 
   const addWorkspace = (workspace) => setWorkspaces((list) => [...(list || []), workspace]);
+  // Moved to the Recycle Bin: drop it from the sidebar
+  const removeWorkspace = (workspaceId) =>
+    setWorkspaces((list) => (list || []).filter((w) => w.workspace_id !== workspaceId));
+  // Restored from the Recycle Bin: put it back in its original (oldest first) position
+  const restoreWorkspace = (workspace) =>
+    setWorkspaces((list) => [...(list || []), workspace].sort((a, b) => a.workspace_id - b.workspace_id));
 
   // navigate('workspace', id) opens a workspace; other pages take no id
   const navigate = (next, workspaceId = null) => {
@@ -68,6 +75,7 @@ function App() {
         user={user}
         workspaces={workspaces}
         workspace={workspaces?.find((w) => w.workspace_id === openWorkspaceId)}
+        onWorkspaceDeleted={removeWorkspace}
         onNavigate={navigate}
         onSignOut={signOut}
       />
@@ -80,6 +88,18 @@ function App() {
 
   if (page === 'weekly-reflection' && user) {
     return <WeeklyReflection user={user} workspaces={workspaces} onNavigate={navigate} onSignOut={signOut} />;
+  }
+
+  if (page === 'recycle-bin' && user) {
+    return (
+      <RecycleBin
+        user={user}
+        workspaces={workspaces}
+        onWorkspaceRestored={restoreWorkspace}
+        onNavigate={navigate}
+        onSignOut={signOut}
+      />
+    );
   }
 
   if (page === 'dashboard' && user) {

@@ -15,3 +15,20 @@ const pool = mysql.createPool({
 });
 
 module.exports = pool;
+
+// Adds columns newer features rely on, so an existing database keeps working without a manual
+// migration. Equivalent SQL:
+//   ALTER TABLE workspace ADD COLUMN deleted_at DATETIME NULL DEFAULT NULL;
+// deleted_at is set when a workspace is moved to the Recycle Bin (NULL = active).
+async function ensureSchema() {
+  const [cols] = await pool.query(
+    `SELECT COLUMN_NAME FROM information_schema.COLUMNS
+      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'workspace' AND COLUMN_NAME = 'deleted_at'`
+  );
+  if (cols.length === 0) {
+    await pool.query('ALTER TABLE workspace ADD COLUMN deleted_at DATETIME NULL DEFAULT NULL');
+    console.log('Added workspace.deleted_at column (Recycle Bin)');
+  }
+}
+
+module.exports.ensureSchema = ensureSchema;

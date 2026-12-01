@@ -66,6 +66,7 @@ app.listen(PORT, async () => {
   try {
     await pool.query('SELECT 1');
     console.log('Connected to MySQL database:', process.env.DB_NAME);
+    await pool.ensureSchema();
   } catch (err) {
     console.error('Could not connect to MySQL:', err.code, err.message);
     console.error('Check that MySQL is running and the settings in server/.env are correct.');

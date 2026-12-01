@@ -22,15 +22,21 @@ function cleanWorkspace(body) {
 
 const router = express.Router();
 
-// GET /api/workspaces?user_id=1
+// GET /api/workspaces?user_id=1             - active workspaces, oldest first
+// GET /api/workspaces?user_id=1&deleted=1   - workspaces in the Recycle Bin, most recently deleted
+//                                             first, each with its task_count
 router.get('/', async (req, res) => {
-  let sql = 'SELECT * FROM workspace';
+  const inBin = req.query.deleted === '1' || req.query.deleted === 'true';
+  const conditions = [inBin ? 'w.deleted_at IS NOT NULL' : 'w.deleted_at IS NULL'];
   const params = [];
   if (req.query.user_id) {
-    sql += ' WHERE user_id = ?';
+    conditions.push('w.user_id = ?');
     params.push(req.query.user_id);
   }
-  sql += ' ORDER BY workspace_id';
+  const sql = inBin
+    ? `SELECT w.*, (SELECT COUNT(*) FROM task t WHERE t.workspace_id = w.workspace_id) AS task_count
+         FROM workspace w WHERE ${conditions.join(' AND ')} ORDER BY w.deleted_at DESC, w.workspace_id DESC`
+    : `SELECT w.* FROM workspace w WHERE ${conditions.join(' AND ')} ORDER BY w.workspace_id`;
   const [rows] = await pool.query(sql, params);
   res.json(rows);
 });
@@ -75,11 +81,36 @@ router.put('/:id', async (req, res) => {
   res.json({ message: 'Workspace updated' });
 });
 
-// DELETE /api/workspaces/:id  (delete_workspace) - cascades to its tasks
+// POST /api/workspaces/:id/restore  - moves a workspace out of the Recycle Bin and returns it
+router.post('/:id/restore', async (req, res) => {
+  const [result] = await pool.query(
+    'UPDATE workspace SET deleted_at = NULL WHERE workspace_id = ? AND deleted_at IS NOT NULL',
+    [req.params.id]
+  );
+  if (result.affectedRows === 0) return res.status(404).json({ error: 'Workspace not found in the Recycle Bin' });
+  const [rows] = await pool.query('SELECT * FROM workspace WHERE workspace_id = ?', [req.params.id]);
+  res.json(rows[0]);
+});
+
+// DELETE /api/workspaces/:id  (delete_workspace) - moves the workspace to the Recycle Bin.
+// Its tasks are kept, so restoring brings everything back.
+// DELETE /api/workspaces/:id?permanent=1 - deletes a binned workspace for good; cascades to its tasks.
 router.delete('/:id', async (req, res) => {
-  const [result] = await pool.query('DELETE FROM workspace WHERE workspace_id = ?', [req.params.id]);
+  const permanent = req.query.permanent === '1' || req.query.permanent === 'true';
+  if (permanent) {
+    const [result] = await pool.query('DELETE FROM workspace WHERE workspace_id = ? AND deleted_at IS NOT NULL', [
+      req.params.id,
+    ]);
+    if (result.affectedRows === 0) return res.status(404).json({ error: 'Workspace not found in the Recycle Bin' });
+    return res.json({ message: 'Workspace permanently deleted' });
+  }
+
+  const [result] = await pool.query(
+    'UPDATE workspace SET deleted_at = NOW() WHERE workspace_id = ? AND deleted_at IS NULL',
+    [req.params.id]
+  );
   if (result.affectedRows === 0) return res.status(404).json({ error: 'Workspace not found' });
-  res.json({ message: 'Workspace deleted' });
+  res.json({ message: 'Workspace moved to the Recycle Bin' });
 });
 
 module.exports = router;

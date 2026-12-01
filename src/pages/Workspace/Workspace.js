@@ -15,6 +15,7 @@ import {
   WarningIcon,
 } from '../../components/Icons';
 import { deleteTask, listTasks } from '../../services/tasks';
+import { deleteWorkspace } from '../../services/workspaces';
 import { matchRules, parseDate } from '../../utils/alertRules';
 import TaskDrawer from './TaskDrawer';
 import './Workspace.css';
@@ -39,6 +40,22 @@ const DEADLINE_FILTERS = {
   overdue: { label: 'Deadline: Overdue', test: (t) => t.deadline && t.status !== 'Done' && daysUntil(t.deadline) < 0 },
   week: { label: 'Deadline: Next 7 Days', test: (t) => t.deadline && daysUntil(t.deadline) >= 0 && daysUntil(t.deadline) <= 7 },
   later: { label: 'Deadline: Later', test: (t) => !t.deadline || daysUntil(t.deadline) > 7 },
+};
+
+// Sorting within each column. Tasks without a deadline go last; ties fall back to the other key.
+const PRIORITY_RANK = { High: 0, Medium: 1, Low: 2 };
+const byDeadline = (a, b) => {
+  if (!a.deadline && !b.deadline) return 0;
+  if (!a.deadline) return 1;
+  if (!b.deadline) return -1;
+  return a.deadline - b.deadline;
+};
+const byPriority = (a, b) => (PRIORITY_RANK[a.priority] ?? 3) - (PRIORITY_RANK[b.priority] ?? 3);
+
+const SORTS = {
+  default: { label: 'Date added', compare: null },
+  deadline: { label: 'Deadline', compare: (a, b) => byDeadline(a, b) || byPriority(a, b) },
+  priority: { label: 'Priority', compare: (a, b) => byPriority(a, b) || byDeadline(a, b) },
 };
 
 
@@ -181,12 +198,17 @@ function TaskCard({ task, onEdit, onDelete }) {
   );
 }
 
-function Workspace({ user, workspaces, workspace, onNavigate, onSignOut }) {
+function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate, onSignOut }) {
+  // Delete-workspace confirmation: null (closed), 'confirm', or 'deleting'
+  const [wsDelete, setWsDelete] = useState(null);
+  const [wsDeleteError, setWsDeleteError] = useState('');
   const [query, setQuery] = useState('');
   const [priority, setPriority] = useState('all');
   const [status, setStatus] = useState('all');
   const [deadline, setDeadline] = useState('all');
   const [alertsOnly, setAlertsOnly] = useState(false);
+  // Sort choice per Kanban column, keyed by status; missing means 'default'
+  const [columnSort, setColumnSort] = useState({});
   const [dbTasks, setDbTasks] = useState([]);
   const [loadError, setLoadError] = useState('');
   // null while the drawer is closed; { task: null } to create, { task: row } to edit
@@ -223,6 +245,26 @@ function Workspace({ user, workspaces, workspace, onNavigate, onSignOut }) {
   const handleTaskDelete = async (task) => {
     await deleteTask(task.task_id);
     setDbTasks((list) => list.filter((t) => t.task_id !== task.task_id));
+  };
+
+  // Moves the workspace to the Recycle Bin, then shows the bin
+  const handleWorkspaceDelete = async () => {
+    // A server started before the Recycle Bin existed would erase the workspace for good;
+    // its workspace rows have no deleted_at field, so refuse instead.
+    if (!('deleted_at' in workspace)) {
+      setWsDeleteError('The server is out of date. Restart the API server, then reload the page to delete workspaces.');
+      return;
+    }
+    setWsDelete('deleting');
+    setWsDeleteError('');
+    try {
+      await deleteWorkspace(workspace.workspace_id);
+      onNavigate('recycle-bin');
+      onWorkspaceDeleted(workspace.workspace_id);
+    } catch (err) {
+      setWsDeleteError(err.message);
+      setWsDelete('confirm');
+    }
   };
 
   const totalDone = tasks.filter((t) => t.status === 'Done').length;
@@ -318,7 +360,41 @@ function Workspace({ user, workspaces, workspace, onNavigate, onSignOut }) {
             <button type="button" className="ws-btn ws-btn--primary" onClick={() => setDrawer({ task: null })}>
               <PlusIcon width={12} height={12} strokeWidth={3} /> Add Task
             </button>
+            <button
+              type="button"
+              className="ws-btn ws-btn--danger"
+              onClick={() => {
+                setWsDeleteError('');
+                setWsDelete('confirm');
+              }}
+              disabled={wsDelete !== null}
+            >
+              <TrashIcon width={12} height={12} /> Delete Workspace
+            </button>
           </div>
+
+          {wsDelete && (
+            <div className="ws-hero__confirm" role="alertdialog" aria-label="Confirm delete workspace">
+              <p>
+                Move <strong>{workspace.workspace_name}</strong> and its {plural(tasks.length, 'task')} to the Recycle
+                Bin? You can restore it from there.
+              </p>
+              {wsDeleteError && <p className="ws-task__confirm-error">{wsDeleteError}</p>}
+              <div className="ws-task__confirm-actions">
+                <button type="button" onClick={() => setWsDelete(null)} disabled={wsDelete === 'deleting'}>
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="ws-task__confirm-delete"
+                  onClick={handleWorkspaceDelete}
+                  disabled={wsDelete === 'deleting'}
+                >
+                  {wsDelete === 'deleting' ? 'Moving…' : 'Move to Recycle Bin'}
+                </button>
+              </div>
+            </div>
+          )}
         </header>
 
         {/* ---------- Toolbar ---------- */}
@@ -384,7 +460,10 @@ function Workspace({ user, workspaces, workspace, onNavigate, onSignOut }) {
         {/* ---------- Kanban board ---------- */}
         <section className="ws-board" aria-label="Kanban board">
           {columns.map((col) => {
-            const colTasks = visibleTasks.filter((t) => t.status === col.status);
+            const sortKey = columnSort[col.status] || 'default';
+            const { compare } = SORTS[sortKey];
+            const filtered = visibleTasks.filter((t) => t.status === col.status);
+            const colTasks = compare ? [...filtered].sort(compare) : filtered;
             return (
               <div key={col.status} className={`ws-column ws-column--${col.tone}`}>
                 <div className="ws-column__head">
@@ -393,6 +472,18 @@ function Workspace({ user, workspaces, workspace, onNavigate, onSignOut }) {
                     {col.status}
                     <span className="ws-column__count">{colTasks.length}</span>
                   </h2>
+                  <label className="ws-select ws-column__sort" title={`Sort ${col.status} tasks`}>
+                    <span className="sr-only">Sort {col.status} tasks by</span>
+                    <select
+                      value={sortKey}
+                      onChange={(e) => setColumnSort((s) => ({ ...s, [col.status]: e.target.value }))}
+                    >
+                      {Object.entries(SORTS).map(([key, s]) => (
+                        <option key={key} value={key}>{s.label}</option>
+                      ))}
+                    </select>
+                    <ChevronDownIcon width={9} height={9} strokeWidth={3} />
+                  </label>
                 </div>
                 <div className="ws-column__cards">
                   {colTasks.map((task) => (
