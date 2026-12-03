@@ -67,7 +67,7 @@ function NewWorkspace({ user, workspaces, onWorkspaceCreated, onNavigate, onSign
           <h1 className="nw-title">Create New Workspace</h1>
           <p className="nw-intro">
             Set up a dedicated academic module, capstone milestone, or independent research track to systematically map
-            course deliverables, embedded task notes, and early alerts.
+            course tasks, task notes, and early alerts.
           </p>
         </header>
 

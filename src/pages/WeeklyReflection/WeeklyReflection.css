@@ -314,11 +314,32 @@
 .wr-metric__foot--blue { color: var(--wr-primary); }
 .wr-metric__foot--red { color: #ba1a1a; }
 
+/* Overdue task box: a button that opens the task's workspace */
 .wr-friction {
+  display: block;
+  width: 100%;
   margin-top: 4px;
   padding: 8px;
+  border: none;
   border-radius: 16px;
   background: rgba(255, 218, 214, 0.3);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+
+.wr-friction:hover {
+  background: rgba(255, 218, 214, 0.6);
+}
+
+.wr-friction:focus-visible {
+  outline: 2px solid #ba1a1a;
+  outline-offset: 2px;
+}
+
+.wr-friction__task {
+  display: block;
 }
 
 .wr-friction__label {

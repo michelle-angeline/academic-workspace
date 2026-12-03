@@ -737,17 +737,6 @@
   color: var(--ea-primary);
 }
 
-.ea-engine {
-  padding: 2px 8px;
-  border-radius: 9999px;
-  background: #6cf8bb;
-  font-family: 'Outfit', sans-serif;
-  font-size: 10px;
-  font-weight: 700;
-  color: #00714d;
-  white-space: nowrap;
-}
-
 .ea-panel__intro {
   margin-bottom: 12px !important;
   font-size: 12px;

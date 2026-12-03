@@ -411,7 +411,6 @@ function EarlyAlerts({ user, workspaces, onNavigate, onSignOut }) {
                 <h2 className="ea-panel__title">
                   <SlidersIcon width={16} height={16} /> Rule Transparency
                 </h2>
-                <span className="ea-engine">Engine Active</span>
               </div>
               <p className="ea-panel__intro">
                 Athena checks every task in your workspaces each time this page opens and saves the results as alerts, using four strict boolean

@@ -545,7 +545,7 @@ function Settings({ user, workspaces, onUserUpdated, onNavigate, onSignOut }) {
               <span className="settings-rule__icon settings-rule__icon--red"><CalendarXIcon width={17} height={17} /></span>
               <div className="settings-rule__body">
                 <h3 className="settings-rule__title">
-                  Rule 1: Overdue Deliverable Alert <span className="settings-badge settings-badge--red">Overdue Flag</span>
+                  Rule 1: Overdue Task Alert <span className="settings-badge settings-badge--red">Overdue Flag</span>
                 </h3>
                 <p className="settings-rule__desc">
                   Flag any uncompleted task whose submission deadline timestamp has elapsed. Triggers persistent red

@@ -21,7 +21,7 @@ import './WeeklyReflection.css';
 // A reflection is one row of the reflection table: week_start (Monday, YYYY-MM-DD),
 // reflection_text, created_at and user_id. These questions guide what to write in reflection_text.
 const GUIDING_TEXT =
-  'What went well this week? What obstacles or friction points did I face? What actionable adjustments will I make next week?';
+  'What went well this week? What obstacles did I face? What actionable adjustments will I make next week?';
 
 // ---------- Date helpers (weeks run Monday–Sunday, due Sunday 11:59 PM) ----------
 
@@ -50,6 +50,7 @@ function weeklyMetrics(taskEntries, week) {
   const inRange = (d, from, to) => d && d >= from && d <= to;
 
   const tasks = taskEntries.map(({ row, workspace }) => ({
+    task_id: row.task_id,
     title: row.title,
     status: row.status,
     priority: row.priority,
@@ -254,7 +255,6 @@ function WeeklyReflection({ user, workspaces, onNavigate, onSignOut }) {
   const q = query.trim().toLowerCase();
   const history = reflections || [];
   const visibleHistory = q ? history.filter((r) => r.reflection_text.toLowerCase().includes(q)) : history;
-  const firstOverdue = metrics?.overdue[0];
 
   return (
     <AppLayout user={user} workspaces={workspaces} active="weekly-reflection" onNavigate={onNavigate} onSignOut={onSignOut}>
@@ -330,21 +330,28 @@ function WeeklyReflection({ user, workspaces, onNavigate, onSignOut }) {
 
             <article className="wr-metric wr-metric--red">
               <div className="wr-metric__head">
-                <span>Friction Points</span>
+                <span>Obstacles</span>
                 {metrics && metrics.overdue.length > 0 && <span className="wr-pill wr-pill--red">Early Alert Flag</span>}
               </div>
               <p className={`wr-metric__value ${metrics?.overdue.length ? 'wr-metric__value--red' : ''}`}>
                 {metrics ? metrics.overdue.length : '–'}
-                <small>overdue deliverable{metrics?.overdue.length === 1 ? '' : 's'}</small>
+                <small>overdue task{metrics?.overdue.length === 1 ? '' : 's'}</small>
               </p>
-              {firstOverdue && (
-                <div className="wr-friction">
-                  <p className="wr-friction__label">
-                    <WarningIcon width={11} height={11} /> {firstOverdue.workspace.workspace_name}
-                  </p>
-                  <p className="wr-friction__task">{firstOverdue.title}</p>
-                </div>
-              )}
+              {/* Every overdue task; clicking one opens the workspace it belongs to */}
+              {metrics?.overdue.map((task) => (
+                <button
+                  key={task.task_id}
+                  type="button"
+                  className="wr-friction"
+                  onClick={() => onNavigate('workspace', task.workspace.workspace_id)}
+                  title={`Open ${task.workspace.workspace_name}`}
+                >
+                  <span className="wr-friction__label">
+                    <WarningIcon width={11} height={11} /> {task.workspace.workspace_name}
+                  </span>
+                  <span className="wr-friction__task">{task.title}</span>
+                </button>
+              ))}
               {metrics && (
                 <p className="wr-stalled">
                   <HourglassIcon width={10} height={10} /> {plural(metrics.stalled, 'stalled item')} (7+ days inactive)

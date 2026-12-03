@@ -195,7 +195,7 @@ function Dashboard({ user, workspaces, onNavigate, onSignOut }) {
             {summary || (
               <>
                 You have <strong>{plural(attentionTasks, 'task')}</strong> that need prompt attention.{' '}
-                {plural(dueSoon, 'deliverable')} due within 72 hours.
+                {plural(dueSoon, 'task')} due within 72 hours.
               </>
             )}
           </p>
@@ -259,7 +259,7 @@ function Dashboard({ user, workspaces, onNavigate, onSignOut }) {
               <span>Due in 3 Days</span>
               <span className="dash-stat__icon"><ClockIcon width={16} height={16} /></span>
             </header>
-            <p className="dash-stat__value">{value(dueSoon)}<small>deliverables</small></p>
+            <p className="dash-stat__value">{value(dueSoon)}<small>tasks</small></p>
             {loaded && dueSoon > 0 && <p className="dash-pill dash-pill--blue">! High attention required</p>}
           </article>
 
