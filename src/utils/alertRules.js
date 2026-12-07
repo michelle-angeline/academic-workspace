@@ -29,11 +29,15 @@ export function matchRules(task, today = startOfToday()) {
   if (days !== null && days < 0) matches.push({ kind: 'overdue', days: -days });
   else if (days !== null && days <= DUE_SOON_DAYS) matches.push({ kind: 'due', days });
 
+  // Rule 4: High priority but not started
+  const highNotStarted = task.priority === 'High' && task.status === 'To Do';
+
+  // Rule 3: any unfinished task idle for INACTIVE_DAYS or more, except ones Rule 4 already flags
   const idle = -daysUntil(task.lastActivity, today);
-  if ((task.status === 'In Progress' || task.status === 'Review') && idle >= INACTIVE_DAYS) {
+  if (idle >= INACTIVE_DAYS && !highNotStarted) {
     matches.push({ kind: 'inactive', days: idle });
   }
 
-  if (task.priority === 'High' && task.status === 'To Do') matches.push({ kind: 'priority' });
+  if (highNotStarted) matches.push({ kind: 'priority' });
   return matches;
 }

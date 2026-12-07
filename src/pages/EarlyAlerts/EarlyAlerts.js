@@ -48,7 +48,7 @@ const KINDS = {
   inactive: {
     label: 'Inactive',
     title: 'Stalled & Inactive Alerts (≥ 7 Days)',
-    subtitle: (n) => `${n} task${n === 1 ? '' : 's'} in progress or review without updates`,
+    subtitle: (n) => `${n} unfinished task${n === 1 ? '' : 's'} without updates`,
     rule: 'Rule: No activity for 7+ consecutive days',
     chip: 'Inactive: ≥7 days',
     Icon: PauseCircleIcon,
@@ -70,7 +70,7 @@ const KINDS = {
 const RULES = [
   { kind: 'overdue', name: '1. Overdue Boundary', formula: 'now() > deadline', text: 'Triggers when today is past the deadline and the status is not Done.' },
   { kind: 'due', name: '2. Near-Term Horizon', formula: 'diff ≤ 72h', text: 'Triggers when the deadline is within 3 days and the status is not Done.' },
-  { kind: 'inactive', name: '3. Inactivity Threshold', formula: 'idle_days ≥ 7', text: "Triggers when a task in 'In Progress' or 'Review' hasn't been updated for 7+ days." },
+  { kind: 'inactive', name: '3. Inactivity Threshold', formula: 'idle_days ≥ 7', text: "Triggers when a task that isn't done hasn't been updated for 7+ days, whatever its status or priority (except tasks already flagged by Rule 4)." },
   { kind: 'priority', name: '4. High Urgency Stall', formula: "pri = 'High' & status = 'To Do'", text: 'Flags high-priority tasks that have not been started yet.' },
 ];
 

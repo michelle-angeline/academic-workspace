@@ -597,7 +597,7 @@ function Settings({ user, workspaces, onUserUpdated, onNavigate, onSignOut }) {
                   Rule 3: Stalled / Inactive Task Threshold <span className="settings-badge settings-badge--purple">Stalled Flag</span>
                 </h3>
                 <p className="settings-rule__desc">
-                  Flag tasks in 'In Progress' or 'Review' that have had no recent updates or recorded activity.
+                  Flag any unfinished task (any status or priority) that has had no recent updates or recorded activity.
                   Identifies academic stagnation early.
                 </p>
                 <DaysControl
