@@ -2,7 +2,7 @@
 // Deadlines and creation dates are relative to the real today, because the route uses the current date.
 const request = require('supertest');
 const app = require('../../app');
-const { pool, resetDb, daysFromNow, createUser, createWorkspace, createTask, createAlert, count } = require('../helpers');
+const { pool, resetDb, daysFromNow, createUser, createWorkspace, createTask, createSubtask, createAlert, count } = require('../helpers');
 
 let user;
 let ws;
@@ -51,6 +51,15 @@ describe('POST /api/alerts/sync (early-alert engine)', () => {
   test('API-A04 a Low priority To Do task idle for 7+ days gets an Inactive alert', async () => {
     await createTask(ws.workspace_id, { priority: 'Low', status: 'To Do', created_at: daysFromNow(-8) });
     expect((await sync()).body.map((a) => a.alert_type)).toEqual(['Inactive']);
+  });
+
+  test('API-A23 ticking a subtask counts as activity: the Inactive alert goes away', async () => {
+    const task = await createTask(ws.workspace_id, { priority: 'Low', status: 'In Progress', created_at: daysFromNow(-8) });
+    const sub = await createSubtask(task.task_id);
+    expect((await sync()).body.map((a) => a.alert_type)).toEqual(['Inactive']);
+
+    await request(app).patch(`/api/subtasks/${sub.subtask_id}/status`).send({ status: 'Done' });
+    expect((await sync()).body).toEqual([]);
   });
 
   test('API-A05 running sync twice does not create duplicate alerts', async () => {

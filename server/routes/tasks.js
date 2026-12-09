@@ -25,7 +25,11 @@ router.get('/', async (req, res) => {
     params.push(`%${req.query.search}%`, `%${req.query.search}%`);
   }
 
-  let sql = 'SELECT * FROM task';
+  // subtask_total / subtask_done feed the progress bar on each board card
+  let sql = `SELECT task.*,
+      (SELECT COUNT(*) FROM subtask s WHERE s.task_id = task.task_id) AS subtask_total,
+      (SELECT COUNT(*) FROM subtask s WHERE s.task_id = task.task_id AND s.status = 'Done') AS subtask_done
+    FROM task`;
   if (conditions.length) sql += ' WHERE ' + conditions.join(' AND ');
   sql += ' ORDER BY deadline IS NULL, deadline ASC';
 

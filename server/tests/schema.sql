@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS `task` (
   `priority` enum('Low','Medium','High') NOT NULL DEFAULT 'Medium',
   `status` enum('To Do','In Progress','Review','Done') NOT NULL DEFAULT 'To Do',
   `created_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `updated_at` datetime DEFAULT NULL ON UPDATE current_timestamp(),
   `workspace_id` int(11) NOT NULL,
   PRIMARY KEY (`task_id`),
   KEY `fk_task_workspace` (`workspace_id`),

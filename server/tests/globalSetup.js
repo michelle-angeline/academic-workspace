@@ -4,6 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const mysql = require('mysql2/promise');
 const { testDbName } = require('./testDb');
+const { addMissingColumns } = require('../schemaUpdates');
 
 module.exports = async function globalSetup() {
   const dbName = testDbName();
@@ -24,6 +25,8 @@ module.exports = async function globalSetup() {
     await conn.query(`CREATE DATABASE IF NOT EXISTS \`${dbName}\` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`);
     await conn.query(`USE \`${dbName}\``);
     await conn.query(fs.readFileSync(path.join(__dirname, 'schema.sql'), 'utf8'));
+    // Tables made by an older schema.sql still exist (they're never dropped), so add new columns
+    await addMissingColumns(conn);
   } finally {
     await conn.end();
   }

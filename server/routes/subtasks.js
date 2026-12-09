@@ -4,6 +4,16 @@ const { TASK_STATUSES, missingFields, buildUpdate } = require('../utils');
 
 const router = express.Router();
 
+// Any subtask change counts as activity on its task (Rule 3, inactivity)
+const touchTask = (taskId) => pool.query('UPDATE task SET updated_at = NOW() WHERE task_id = ?', [taskId]);
+const touchTaskOf = (subtaskId) =>
+  pool.query(
+    `UPDATE task t JOIN subtask s ON s.task_id = t.task_id
+        SET t.updated_at = NOW()
+      WHERE s.subtask_id = ?`,
+    [subtaskId]
+  );
+
 // GET /api/subtasks?task_id=1
 router.get('/', async (req, res) => {
   let sql = 'SELECT * FROM subtask';
@@ -38,6 +48,7 @@ router.post('/', async (req, res) => {
     status,
     task_id,
   ]);
+  await touchTask(task_id);
   res.status(201).json({ subtask_id: result.insertId, title, status, task_id });
 });
 
@@ -55,6 +66,7 @@ router.put('/:id', async (req, res) => {
     req.params.id,
   ]);
   if (result.affectedRows === 0) return res.status(404).json({ error: 'Subtask not found' });
+  await touchTaskOf(req.params.id);
   res.json({ message: 'Subtask updated' });
 });
 
@@ -70,11 +82,13 @@ router.patch('/:id/status', async (req, res) => {
     req.params.id,
   ]);
   if (result.affectedRows === 0) return res.status(404).json({ error: 'Subtask not found' });
+  await touchTaskOf(req.params.id);
   res.json({ message: 'Subtask status updated', subtask_id: Number(req.params.id), status });
 });
 
 // DELETE /api/subtasks/:id  (delete_subtask)
 router.delete('/:id', async (req, res) => {
+  await touchTaskOf(req.params.id); // before deleting, while the subtask still links to its task
   const [result] = await pool.query('DELETE FROM subtask WHERE subtask_id = ?', [req.params.id]);
   if (result.affectedRows === 0) return res.status(404).json({ error: 'Subtask not found' });
   res.json({ message: 'Subtask deleted' });

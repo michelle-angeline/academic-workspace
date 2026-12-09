@@ -105,6 +105,31 @@ describe('GET /api/tasks (list)', () => {
     expect(res.body.subtasks.map((s) => s.title)).toEqual(['Step 1']);
     expect((await request(app).get('/api/tasks/999999')).status).toBe(404);
   });
+
+  test('API-T18 the list includes subtask_total and subtask_done for each task', async () => {
+    const task = await createTask(ws.workspace_id, { title: 'With steps' });
+    const empty = await createTask(ws.workspace_id, { title: 'No steps' });
+    await createSubtask(task.task_id, { status: 'Done' });
+    await createSubtask(task.task_id, { status: 'Done' });
+    await createSubtask(task.task_id, { status: 'To Do' });
+
+    const res = await request(app).get(`/api/tasks?workspace_id=${ws.workspace_id}`);
+    const byId = Object.fromEntries(res.body.map((t) => [t.task_id, t]));
+    expect(byId[task.task_id]).toMatchObject({ subtask_total: 3, subtask_done: 2 });
+    expect(byId[empty.task_id]).toMatchObject({ subtask_total: 0, subtask_done: 0 });
+  });
+});
+
+describe('task updated_at (Rule 3 activity)', () => {
+  test('API-T19 a new task has no updated_at; editing it sets updated_at', async () => {
+    const task = await createTask(ws.workspace_id, { title: 'Old' });
+    const [[before]] = await pool.query('SELECT updated_at FROM task WHERE task_id = ?', [task.task_id]);
+    expect(before.updated_at).toBeNull();
+
+    await request(app).patch(`/api/tasks/${task.task_id}/status`).send({ status: 'In Progress' });
+    const [[after]] = await pool.query('SELECT updated_at FROM task WHERE task_id = ?', [task.task_id]);
+    expect(after.updated_at).not.toBeNull();
+  });
 });
 
 describe('PUT /api/tasks/:id (update)', () => {

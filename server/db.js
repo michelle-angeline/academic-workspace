@@ -1,6 +1,7 @@
 // Database connection to academic_workspace (equivalent of config.php)
 const mysql = require('mysql2/promise');
 require('dotenv').config({ quiet: true });
+const { addMissingColumns } = require('./schemaUpdates');
 
 const pool = mysql.createPool({
   host: process.env.DB_HOST || 'localhost',
@@ -16,19 +17,12 @@ const pool = mysql.createPool({
 
 module.exports = pool;
 
-// Adds columns newer features rely on, so an existing database keeps working without a manual
-// migration. Equivalent SQL:
+// Adds columns newer features rely on (see schemaUpdates.js), so an existing database keeps
+// working without a manual migration. Equivalent SQL:
 //   ALTER TABLE workspace ADD COLUMN deleted_at DATETIME NULL DEFAULT NULL;
-// deleted_at is set when a workspace is moved to the Recycle Bin (NULL = active).
+//   ALTER TABLE task ADD COLUMN updated_at DATETIME NULL DEFAULT NULL ON UPDATE CURRENT_TIMESTAMP;
 async function ensureSchema() {
-  const [cols] = await pool.query(
-    `SELECT COLUMN_NAME FROM information_schema.COLUMNS
-      WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = 'workspace' AND COLUMN_NAME = 'deleted_at'`
-  );
-  if (cols.length === 0) {
-    await pool.query('ALTER TABLE workspace ADD COLUMN deleted_at DATETIME NULL DEFAULT NULL');
-    console.log('Added workspace.deleted_at column (Recycle Bin)');
-  }
+  await addMissingColumns(pool);
 }
 
 module.exports.ensureSchema = ensureSchema;

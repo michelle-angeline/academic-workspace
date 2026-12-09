@@ -8,6 +8,7 @@ import Workspace from './pages/Workspace/Workspace';
 import EarlyAlerts from './pages/EarlyAlerts/EarlyAlerts';
 import WeeklyReflection from './pages/WeeklyReflection/WeeklyReflection';
 import RecycleBin from './pages/RecycleBin/RecycleBin';
+import Subtask from './pages/Subtask/Subtask';
 import { listWorkspaces } from './services/workspaces';
 
 function App() {
@@ -17,6 +18,8 @@ function App() {
   const [workspaces, setWorkspaces] = useState(null);
   // workspace_id of the workspace open on the Workspace page
   const [openWorkspaceId, setOpenWorkspaceId] = useState(null);
+  // Task row open on the Subtask page
+  const [openTask, setOpenTask] = useState(null);
 
   const userId = user?.user_id;
   useEffect(() => {
@@ -44,10 +47,12 @@ function App() {
   const restoreWorkspace = (workspace) =>
     setWorkspaces((list) => [...(list || []), workspace].sort((a, b) => a.workspace_id - b.workspace_id));
 
-  // navigate('workspace', id) opens a workspace; other pages take no id
-  const navigate = (next, workspaceId = null) => {
+  // navigate('workspace', id) opens a workspace; navigate('subtask', id, taskRow) opens a task's
+  // subtasks; other pages take no id
+  const navigate = (next, workspaceId = null, task = null) => {
     setPage(next);
     setOpenWorkspaceId(workspaceId);
+    setOpenTask(task);
     window.scrollTo(0, 0);
   };
 
@@ -88,6 +93,19 @@ function App() {
 
   if (page === 'weekly-reflection' && user) {
     return <WeeklyReflection user={user} workspaces={workspaces} onNavigate={navigate} onSignOut={signOut} />;
+  }
+
+  if (page === 'subtask' && user) {
+    return (
+      <Subtask
+        user={user}
+        workspaces={workspaces}
+        workspace={workspaces?.find((w) => w.workspace_id === openWorkspaceId)}
+        task={openTask}
+        onNavigate={navigate}
+        onSignOut={signOut}
+      />
+    );
   }
 
   if (page === 'recycle-bin' && user) {

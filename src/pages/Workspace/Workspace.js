@@ -61,8 +61,8 @@ const SORTS = {
 };
 
 
-// Shapes a task row from the API for the board. Subtasks aren't loaded yet, so progress is 0/0;
-// updated_at is the last activity used by the inactivity alert.
+// Shapes a task row from the API for the board. subtask_done / subtask_total come from the task
+// list; updated_at (also changed by subtask edits) is the last activity used by the inactivity alert.
 const fromRow = (row) => ({
   task_id: row.task_id,
   title: row.title,
@@ -70,7 +70,7 @@ const fromRow = (row) => ({
   deadline: parseDate(row.deadline),
   priority: row.priority,
   status: row.status,
-  subtasks: { done: 0, total: 0 },
+  subtasks: { done: Number(row.subtask_done) || 0, total: Number(row.subtask_total) || 0 },
   last_activity: parseDate(row.updated_at || row.created_at) || today,
   row, // the original API row, used to fill the edit drawer
 });
@@ -100,7 +100,7 @@ function alertFor(task) {
 
 // ---------- Components ----------
 
-function TaskCard({ task, onEdit, onDelete }) {
+function TaskCard({ task, onOpen, onEdit, onDelete }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
@@ -142,7 +142,11 @@ function TaskCard({ task, onEdit, onDelete }) {
         </div>
       </div>
 
-      <h3 className="ws-task__title">{task.title}</h3>
+      <h3 className="ws-task__title">
+        <button type="button" className="ws-task__open" onClick={() => onOpen(task)} title="Open subtasks">
+          {task.title}
+        </button>
+      </h3>
 
       {alert && (
         <p className={`ws-badge ws-badge--${alert.kind}`} title={alert.text}>
@@ -538,6 +542,7 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
                     <TaskCard
                       key={task.task_id}
                       task={task}
+                      onOpen={(t) => onNavigate('subtask', workspace.workspace_id, t.row)}
                       onEdit={(t) => setDrawer({ task: t.row })}
                       onDelete={handleTaskDelete}
                     />

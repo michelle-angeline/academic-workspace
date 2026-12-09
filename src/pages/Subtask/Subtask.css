@@ -1,0 +1,522 @@
+/* Subtask page content styles. The page shell (sidebar, top bar) is in components/AppLayout/AppLayout.css */
+
+.st-content {
+  --st-ink: #131b2e;
+  --st-muted: #3e484f;
+  --st-subtle: #6e7980;
+  --st-primary: #00668a;
+  --st-field: #f2f3ff;
+  --st-soft: #eaedff;
+  --st-done: #006c49;
+  --st-danger: #ba1a1a;
+  --st-card-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+
+  position: relative;
+  isolation: isolate;
+  max-width: none;
+  padding: 24px 32px 64px;
+  gap: 16px;
+  overflow: hidden;
+}
+
+.st-glow {
+  position: absolute;
+  z-index: -1;
+  border-radius: 9999px;
+  filter: blur(64px);
+  pointer-events: none;
+}
+
+.st-glow--blue {
+  top: -96px;
+  left: 25%;
+  width: 38%;
+  height: 384px;
+  background: rgba(56, 189, 248, 0.15);
+}
+
+.st-glow--mint {
+  top: 360px;
+  left: -80px;
+  width: 320px;
+  height: 320px;
+  background: rgba(108, 248, 187, 0.18);
+}
+
+/* ---------- Breadcrumb ---------- */
+.st-topline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 16px;
+}
+
+.st-content .st-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border: none;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: var(--st-card-shadow);
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--st-ink);
+  cursor: pointer;
+}
+
+.st-content .st-back:hover {
+  background: var(--st-field);
+}
+
+.st-back__icon {
+  transform: scaleX(-1);
+}
+
+.st-breadcrumb {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-family: 'Outfit', sans-serif;
+  font-size: 13px;
+  color: var(--st-muted);
+}
+
+.st-content .st-breadcrumb__link {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+.st-content .st-breadcrumb__link:hover {
+  color: var(--st-primary);
+  text-decoration: underline;
+}
+
+.st-breadcrumb__sep {
+  flex-shrink: 0;
+  color: var(--st-subtle);
+}
+
+.st-breadcrumb__current {
+  overflow: hidden;
+  font-weight: 600;
+  color: var(--st-ink);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---------- Task summary card ---------- */
+.st-hero {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(24px);
+  box-shadow: var(--st-card-shadow);
+}
+
+.st-hero__top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+
+.st-hero__text {
+  min-width: 0;
+}
+
+.st-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 26px;
+  font-weight: 600;
+  line-height: 34px;
+  letter-spacing: -0.4px;
+  color: var(--st-ink);
+  overflow-wrap: anywhere;
+}
+
+.st-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 20px;
+  margin-top: 6px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+}
+
+.st-meta div {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.st-meta dt {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--st-subtle);
+}
+
+.st-meta dd {
+  margin: 0;
+  font-weight: 700;
+  color: var(--st-ink);
+}
+
+.st-meta__icon--blue { color: var(--st-primary); }
+.st-meta__icon--red { color: var(--st-danger); }
+
+/* Buttons */
+.st-content .st-btn {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  gap: 4px;
+  padding: 10px 18px;
+  border: none;
+  border-radius: 9999px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.st-content .st-btn--primary {
+  background: var(--st-primary);
+  color: #fff;
+}
+
+.st-content .st-btn--primary:hover:not(:disabled) {
+  background: #00557a;
+}
+
+.st-content .st-btn:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Progress */
+.st-progress__head {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 8px;
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--st-ink);
+}
+
+.st-progress__pct {
+  font-family: 'JetBrains Mono', monospace;
+  font-weight: 600;
+  color: var(--st-primary);
+}
+
+.st-progress__bar {
+  height: 8px;
+  overflow: hidden;
+  border-radius: 9999px;
+  background: var(--st-soft);
+}
+
+.st-progress__bar span {
+  display: block;
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #38bdf8 0%, #10b981 100%);
+  transition: width 0.3s;
+}
+
+/* Task note */
+.st-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 14px 16px;
+  border: 1px solid #dfe3f5;
+  border-radius: 8px;
+  background: var(--st-field);
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--st-muted);
+}
+
+.st-note strong {
+  color: var(--st-ink);
+}
+
+.st-note__icon {
+  flex-shrink: 0;
+  margin-top: 2px;
+  color: var(--st-primary);
+}
+
+/* ---------- Toolbar ---------- */
+.st-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  margin-top: 8px;
+}
+
+.st-search {
+  position: relative;
+  display: flex;
+  flex: 1;
+  align-items: center;
+  min-width: 200px;
+  max-width: 272px;
+}
+
+.st-search svg {
+  position: absolute;
+  left: 14px;
+  color: var(--st-muted);
+  pointer-events: none;
+}
+
+.st-search input {
+  width: 100%;
+  padding: 9px 16px 9px 36px;
+  border: 1px solid #e2e5f1;
+  border-radius: 9999px;
+  background: #fff;
+  font-size: 12px;
+  color: var(--st-ink);
+}
+
+.st-search input:focus {
+  outline: none;
+  border-color: var(--st-primary);
+  box-shadow: 0 0 0 2px rgba(0, 102, 138, 0.15);
+}
+
+.st-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.st-content .st-tab {
+  padding: 7px 14px;
+  border: none;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: var(--st-card-shadow);
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--st-ink);
+  cursor: pointer;
+}
+
+.st-content .st-tab:hover {
+  background: var(--st-field);
+}
+
+.st-content .st-tab--on,
+.st-content .st-tab--on:hover {
+  background: var(--st-primary);
+  color: #fff;
+}
+
+/* ---------- List ---------- */
+.st-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.st-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 62px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  background: #fff;
+  box-shadow: var(--st-card-shadow);
+}
+
+.st-item--done {
+  min-height: 50px;
+  background: rgba(255, 255, 255, 0.7);
+}
+
+.st-item__title {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  line-height: 20px;
+  color: var(--st-ink);
+}
+
+.st-item--done .st-item__title {
+  color: var(--st-subtle);
+  text-decoration: line-through;
+}
+
+.st-item__input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border: 1px solid var(--st-primary);
+  border-radius: 6px;
+  font-size: 14px;
+  color: var(--st-ink);
+}
+
+.st-item__actions {
+  display: flex;
+  gap: 4px;
+}
+
+.st-error {
+  position: relative;
+  margin: 0 0 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: #ffdad6;
+  color: #93000a;
+  font-size: 13px;
+}
+
+/* Inline rename: input + Save + cancel */
+.st-item__edit {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.st-content .st-btn--sm {
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+/* Checkbox: the real input is invisible on top of the drawn box, so it stays clickable and focusable */
+.st-check {
+  position: relative;
+  display: grid;
+  flex-shrink: 0;
+  place-items: center;
+}
+
+.st-check input {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
+.st-check__box {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border: 1.5px solid #9aa3ad;
+  border-radius: 4px;
+  background: #fff;
+  color: #fff;
+}
+
+.st-item--done .st-check__box {
+  border-color: var(--st-done);
+  background: var(--st-done);
+}
+
+.st-check input:focus-visible + .st-check__box {
+  outline: 2px solid var(--st-primary);
+  outline-offset: 2px;
+}
+
+.st-content .st-icon-btn {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: none;
+  border-radius: 9999px;
+  background: none;
+  color: var(--st-muted);
+  cursor: pointer;
+}
+
+.st-content .st-icon-btn:hover {
+  background: var(--st-field);
+  color: var(--st-primary);
+}
+
+.st-content .st-icon-btn--danger:hover {
+  background: #ffdad6;
+  color: var(--st-danger);
+}
+
+/* New subtask row */
+.st-add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px 10px 20px;
+  border: 1.5px dashed var(--st-primary);
+  border-radius: 8px;
+  background: #fff;
+}
+
+.st-add input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 0;
+  border: none;
+  font-size: 14px;
+  color: var(--st-ink);
+}
+
+.st-add input:focus {
+  outline: none;
+}
+
+.st-add .st-btn {
+  padding: 7px 16px;
+}
+
+.st-empty {
+  padding: 24px;
+  font-size: 14px;
+  color: var(--st-subtle);
+  text-align: center;
+}
+
+@media (max-width: 640px) {
+  .st-content {
+    padding: 20px 16px 48px;
+  }
+
+  .st-hero__top {
+    flex-direction: column;
+  }
+
+  .st-search {
+    max-width: none;
+  }
+}

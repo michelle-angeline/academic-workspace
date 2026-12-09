@@ -72,4 +72,31 @@ describe('/api/subtasks', () => {
     expect((await request(app).delete(`/api/subtasks/${sub.subtask_id}`)).status).toBe(200);
     expect((await request(app).delete(`/api/subtasks/${sub.subtask_id}`)).status).toBe(404);
   });
+
+  // Rule 3 (inactivity): any subtask change counts as activity on its task
+  test.each([
+    ['adding', () => request(app).post('/api/subtasks').send({ title: 'New', task_id: task.task_id })],
+    ['renaming', (sub) => request(app).put(`/api/subtasks/${sub.subtask_id}`).send({ title: 'Renamed' })],
+    ['ticking', (sub) => request(app).patch(`/api/subtasks/${sub.subtask_id}/status`).send({ status: 'Done' })],
+    ['deleting', (sub) => request(app).delete(`/api/subtasks/${sub.subtask_id}`)],
+  ])('API-S10 %s a subtask sets its task\'s updated_at to now', async (_, act) => {
+    const sub = await createSubtask(task.task_id);
+    await pool.query('UPDATE task SET updated_at = NULL WHERE task_id = ?', [task.task_id]);
+
+    expect((await act(sub)).status).toBeLessThan(300);
+    const [[row]] = await pool.query(
+      'SELECT TIMESTAMPDIFF(SECOND, updated_at, NOW()) AS age FROM task WHERE task_id = ?',
+      [task.task_id]
+    );
+    expect(row.age).not.toBeNull();
+    expect(Number(row.age)).toBeLessThan(5);
+  });
+
+  test("API-S11 a subtask change leaves other tasks' updated_at alone", async () => {
+    const other = await createTask(task.workspace_id);
+    const sub = await createSubtask(task.task_id);
+    await request(app).patch(`/api/subtasks/${sub.subtask_id}/status`).send({ status: 'Done' });
+    const [[row]] = await pool.query('SELECT updated_at FROM task WHERE task_id = ?', [other.task_id]);
+    expect(row.updated_at).toBeNull();
+  });
 });

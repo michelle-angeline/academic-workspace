@@ -761,6 +761,23 @@
   color: var(--ws-ink);
 }
 
+/* The title opens the task's Subtask page */
+.ws-content .ws-task__open {
+  padding: 0;
+  border: none;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  text-decoration: inherit;
+  cursor: pointer;
+}
+
+.ws-content .ws-task__open:hover {
+  color: var(--ws-primary);
+  text-decoration: underline;
+}
+
 .ws-task--done .ws-task__title {
   color: var(--ws-muted);
   text-decoration: line-through;
