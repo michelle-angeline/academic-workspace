@@ -138,7 +138,7 @@ function AlertCard({ alert, onToggleRead, onOpen }) {
           <button
             type="button"
             className={`ea-btn ${alert.read ? 'ea-btn--text' : 'ea-btn--primary'}`}
-            onClick={() => onOpen(alert.workspace.workspace_id)}
+            onClick={() => onOpen(alert)}
           >
             Open Task <ArrowRightIcon width={11} height={11} strokeWidth={3} />
           </button>
@@ -216,6 +216,7 @@ function EarlyAlerts({ user, workspaces, onNavigate, onSignOut }) {
         kind: row.kind,
         task,
         workspace: { workspace_id: row.task.workspace_id, workspace_name: row.workspace_name },
+        taskRow: row.task, // the full task row from the API, for opening its Subtask page
         read: Boolean(row.is_read),
         meta: describeMeta(row.kind, row.days, task),
         reason: row.alert_message,
@@ -245,7 +246,8 @@ function EarlyAlerts({ user, workspaces, onNavigate, onSignOut }) {
       setActionError(err.message);
     });
   };
-  const openWorkspace = (workspaceId) => onNavigate('workspace', workspaceId);
+  // "Open Task" goes straight to the task's own page (its subtasks), not just its workspace
+  const openTask = (alert) => onNavigate('subtask', alert.workspace.workspace_id, alert.taskRow);
 
   // Header stats cover every alert; the filters, sections and chart follow the workspace dropdown
   const unreadCount = alerts.filter((a) => !a.read).length;
@@ -395,7 +397,7 @@ function EarlyAlerts({ user, workspaces, onNavigate, onSignOut }) {
                     </div>
                     {items.length ? (
                       items.map((a) => (
-                        <AlertCard key={a.key} alert={a} onToggleRead={toggleRead} onOpen={openWorkspace} />
+                        <AlertCard key={a.key} alert={a} onToggleRead={toggleRead} onOpen={openTask} />
                       ))
                     ) : (
                       <NotFoundCard kind={k} message={emptyMessage} />

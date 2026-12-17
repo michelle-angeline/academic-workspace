@@ -62,6 +62,22 @@ describe('POST /api/alerts/sync (early-alert engine)', () => {
     expect((await sync()).body).toEqual([]);
   });
 
+  test('API-A24 adding a subtask or changing the status clears Inactive, but not Overdue', async () => {
+    const idle = { priority: 'Low', status: 'To Do', created_at: daysFromNow(-10) };
+    const a = await createTask(ws.workspace_id, idle);
+    const b = await createTask(ws.workspace_id, { ...idle, deadline: daysFromNow(-2) });
+    const kinds = async () => (await sync()).body.map((x) => [x.task_id, x.kind]);
+    expect(await kinds()).toEqual([
+      [b.task_id, 'overdue'],
+      [a.task_id, 'inactive'],
+      [b.task_id, 'inactive'],
+    ]);
+
+    await request(app).post('/api/subtasks').send({ title: 'Start', task_id: a.task_id });
+    await request(app).patch(`/api/tasks/${b.task_id}/status`).send({ status: 'In Progress' });
+    expect(await kinds()).toEqual([[b.task_id, 'overdue']]); // Overdue depends only on the deadline
+  });
+
   test('API-A05 running sync twice does not create duplicate alerts', async () => {
     await createTask(ws.workspace_id, { deadline: daysFromNow(-1) });
     const first = await sync();
