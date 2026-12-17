@@ -2,6 +2,13 @@ import { apiError, request } from './api';
 
 // Each function returns the updated public user record { user_id, name, email, profile_photo }.
 
+// Loads a user's public record (GET /api/users/:id); used to restore the session after a refresh.
+export async function getUser(userId) {
+  const { res, data } = await request(`/api/users/${encodeURIComponent(userId)}`);
+  if (res.ok) return data;
+  throw apiError(res, data, 'Could not load your account.');
+}
+
 export async function updateProfile(userId, { name, email }) {
   const { res, data } = await request(`/api/users/${userId}`, {
     method: 'PUT',
