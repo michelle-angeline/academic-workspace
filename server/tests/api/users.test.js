@@ -187,3 +187,62 @@ describe('DELETE /api/users/:id', () => {
     expect(res.status).toBe(404);
   });
 });
+
+describe('/api/users/:id/alert-settings (Early Alert Rules on the Settings page)', () => {
+  const custom = {
+    dueSoon: { enabled: true, days: 5 },
+    stalled: { enabled: false, days: 10 },
+    highPriority: { enabled: false },
+  };
+
+  test('API-U22 a user who never saved settings gets the defaults, with saved: false', async () => {
+    const user = await createUser();
+    const res = await request(app).get(`/api/users/${user.user_id}/alert-settings`);
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual({
+      dueSoon: { enabled: true, days: 3 },
+      stalled: { enabled: true, days: 7 },
+      highPriority: { enabled: true },
+      saved: false,
+    });
+  });
+
+  test('API-U23 PUT saves the settings to the database; saving again replaces them', async () => {
+    const user = await createUser();
+    const put = await request(app).put(`/api/users/${user.user_id}/alert-settings`).send(custom);
+    expect(put.status).toBe(200);
+    expect(put.body).toEqual({ ...custom, saved: true });
+    expect((await request(app).get(`/api/users/${user.user_id}/alert-settings`)).body).toEqual({ ...custom, saved: true });
+
+    const again = { ...custom, dueSoon: { enabled: true, days: 2 } };
+    await request(app).put(`/api/users/${user.user_id}/alert-settings`).send(again);
+    expect((await request(app).get(`/api/users/${user.user_id}/alert-settings`)).body.dueSoon).toEqual({ enabled: true, days: 2 });
+    expect(await count('alert_settings', 'user_id = ?', [user.user_id])).toBe(1);
+  });
+
+  test.each([
+    ['due-soon days below 1', { ...custom, dueSoon: { enabled: true, days: 0 } }],
+    ['due-soon days above 7', { ...custom, dueSoon: { enabled: true, days: 8 } }],
+    ['inactive days below 3', { ...custom, stalled: { enabled: true, days: 2 } }],
+    ['inactive days above 14', { ...custom, stalled: { enabled: true, days: 15 } }],
+    ['days that are not whole numbers', { ...custom, stalled: { enabled: true, days: 7.5 } }],
+    ['a missing rule', { dueSoon: custom.dueSoon, stalled: custom.stalled }],
+    ['enabled that is not true/false', { ...custom, highPriority: { enabled: 'yes' } }],
+  ])('API-U24 %s is rejected with 400', async (_, body) => {
+    const user = await createUser();
+    expect((await request(app).put(`/api/users/${user.user_id}/alert-settings`).send(body)).status).toBe(400);
+    expect(await count('alert_settings', 'user_id = ?', [user.user_id])).toBe(0);
+  });
+
+  test('API-U25 an unknown user returns 404 for GET and PUT', async () => {
+    expect((await request(app).get('/api/users/999999/alert-settings')).status).toBe(404);
+    expect((await request(app).put('/api/users/999999/alert-settings').send(custom)).status).toBe(404);
+  });
+
+  test("API-U26 deleting a user also deletes their alert settings", async () => {
+    const user = await createUser();
+    await request(app).put(`/api/users/${user.user_id}/alert-settings`).send(custom);
+    await request(app).delete(`/api/users/${user.user_id}`);
+    expect(await count('alert_settings', 'user_id = ?', [user.user_id])).toBe(0);
+  });
+});

@@ -2,7 +2,7 @@
 // Deadlines and creation dates are relative to the real today, because the route uses the current date.
 const request = require('supertest');
 const app = require('../../app');
-const { pool, resetDb, daysFromNow, createUser, createWorkspace, createTask, createSubtask, createAlert, count } = require('../helpers');
+const { pool, resetDb, daysFromNow, createUser, createWorkspace, createTask, createSubtask, createAlert, setAlertSettings, count } = require('../helpers');
 
 let user;
 let ws;
@@ -60,6 +60,33 @@ describe('POST /api/alerts/sync (early-alert engine)', () => {
 
     await request(app).patch(`/api/subtasks/${sub.subtask_id}/status`).send({ status: 'Done' });
     expect((await sync()).body).toEqual([]);
+  });
+
+  test('API-A25 a saved 5-day Due Soon window flags a task due in 4 days', async () => {
+    const task = await createTask(ws.workspace_id, { deadline: daysFromNow(4) });
+    expect((await sync()).body).toEqual([]); // default window is 3 days
+
+    await request(app)
+      .put(`/api/users/${user.user_id}/alert-settings`)
+      .send({ dueSoon: { enabled: true, days: 5 }, stalled: { enabled: true, days: 7 }, highPriority: { enabled: true } });
+    expect((await sync()).body.map((a) => [a.task_id, a.kind])).toEqual([[task.task_id, 'due']]);
+  });
+
+  test('API-A26 a saved inactivity threshold is used, and switching a rule off removes its alerts', async () => {
+    const idle = await createTask(ws.workspace_id, { created_at: daysFromNow(-4) });
+    const high = await createTask(ws.workspace_id, { priority: 'High', status: 'To Do' });
+    expect((await sync()).body.map((a) => [a.task_id, a.kind])).toEqual([[high.task_id, 'priority']]);
+
+    await setAlertSettings(user.user_id, { stalled: { days: 3 }, highPriority: { enabled: false } });
+    expect((await sync()).body.map((a) => [a.task_id, a.kind])).toEqual([[idle.task_id, 'inactive']]);
+  });
+
+  test("API-A27 one user's settings don't change another user's alerts", async () => {
+    const other = await createUser();
+    const otherWs = await createWorkspace(other.user_id);
+    await createTask(otherWs.workspace_id, { deadline: daysFromNow(4) });
+    await setAlertSettings(user.user_id, { dueSoon: { days: 7 } });
+    expect((await sync(other.user_id)).body).toEqual([]);
   });
 
   test('API-A24 adding a subtask or changing the status clears Inactive, but not Overdue', async () => {

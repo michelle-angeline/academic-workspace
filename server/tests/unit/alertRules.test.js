@@ -153,3 +153,52 @@ describe('alertMessage', () => {
     expect(alertMessage('inactive', 9, task({ status: 'x'.repeat(400) }))).toHaveLength(255);
   });
 });
+
+describe('matchRules: custom settings from the Settings page', () => {
+  const settings = (changes = {}) => ({
+    dueSoon: { enabled: true, days: 3, ...changes.dueSoon },
+    stalled: { enabled: true, days: 7, ...changes.stalled },
+    highPriority: { enabled: true, ...changes.highPriority },
+  });
+  const kindsWith = (row, s) => matchRules(row, TODAY, s).map((m) => m.kind);
+
+  test('UT-34 without settings the defaults apply (due soon ≤ 3 days, inactive ≥ 7 days)', () => {
+    expect(kinds(task({ deadline: day(4) }))).toEqual([]);
+    expect(kinds(task({ deadline: day(3) }))).toEqual(['due']);
+    expect(kinds(task({ created_at: day(-6) }))).toEqual([]);
+    expect(kinds(task({ created_at: day(-7) }))).toEqual(['inactive']);
+  });
+
+  test('UT-35 a 5-day due-soon window flags a task due in 4 or 5 days, not 6', () => {
+    const s = settings({ dueSoon: { days: 5 } });
+    expect(kindsWith(task({ deadline: day(4) }), s)).toEqual(['due']);
+    expect(kindsWith(task({ deadline: day(5) }), s)).toEqual(['due']);
+    expect(kindsWith(task({ deadline: day(6) }), s)).toEqual([]);
+  });
+
+  test('UT-36 a 1-day due-soon window only flags today and tomorrow', () => {
+    const s = settings({ dueSoon: { days: 1 } });
+    expect(kindsWith(task({ deadline: day(1) }), s)).toEqual(['due']);
+    expect(kindsWith(task({ deadline: day(2) }), s)).toEqual([]);
+  });
+
+  test('UT-37 the inactivity threshold follows the setting (3 and 14 days)', () => {
+    expect(kindsWith(task({ created_at: day(-3) }), settings({ stalled: { days: 3 } }))).toEqual(['inactive']);
+    expect(kindsWith(task({ created_at: day(-13) }), settings({ stalled: { days: 14 } }))).toEqual([]);
+    expect(kindsWith(task({ created_at: day(-14) }), settings({ stalled: { days: 14 } }))).toEqual(['inactive']);
+  });
+
+  test('UT-38 switched-off rules never fire; Rule 1 (overdue) cannot be switched off', () => {
+    const off = settings({ dueSoon: { enabled: false }, stalled: { enabled: false }, highPriority: { enabled: false } });
+    expect(kindsWith(task({ deadline: day(1) }), off)).toEqual([]);
+    expect(kindsWith(task({ created_at: day(-30) }), off)).toEqual([]);
+    expect(kindsWith(task({ priority: 'High', status: 'To Do' }), off)).toEqual([]);
+    expect(kindsWith(task({ deadline: day(-1) }), off)).toEqual(['overdue']);
+  });
+
+  test('UT-39 with Rule 4 switched off, an idle High + To Do task gets the Inactive alert instead', () => {
+    const row = task({ priority: 'High', status: 'To Do', created_at: day(-10) });
+    expect(kindsWith(row, settings())).toEqual(['priority']);
+    expect(kindsWith(row, settings({ highPriority: { enabled: false } }))).toEqual(['inactive']);
+  });
+});

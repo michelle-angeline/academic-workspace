@@ -20,6 +20,7 @@ import {
 } from '../../components/Icons';
 import { markAllAlertsRead, setAlertRead, syncAlerts } from '../../services/alerts';
 import { TASKS_CHANGED_EVENT } from '../../services/tasks';
+import useAlertSettings from '../../hooks/useAlertSettings';
 import { parseDate, RULE_ORDER } from '../../utils/alertRules';
 import './EarlyAlerts.css';
 
@@ -67,12 +68,47 @@ const KINDS = {
   },
 };
 
-const RULES = [
-  { kind: 'overdue', name: '1. Overdue Boundary', formula: 'now() > deadline', text: 'Triggers when today is past the deadline and the status is not Done.' },
-  { kind: 'due', name: '2. Near-Term Horizon', formula: 'diff ≤ 72h', text: 'Triggers when the deadline is within 3 days and the status is not Done.' },
-  { kind: 'inactive', name: '3. Inactivity Threshold', formula: 'idle_days ≥ 7', text: "Triggers when a task that isn't done hasn't been updated for 7+ days, whatever its status or priority (except tasks already flagged by Rule 4)." },
-  { kind: 'priority', name: '4. High Urgency Stall', formula: "pri = 'High' & status = 'To Do'", text: 'Flags high-priority tasks that have not been started yet.' },
-];
+// The wording that depends on the user's saved rule settings (thresholds, switched-off rules)
+function ruleTexts({ dueSoon, stalled, highPriority }) {
+  const off = ' (switched off in Settings)';
+  const dueDays = plural(dueSoon.days, 'day');
+  return {
+    kinds: {
+      due: {
+        title: `Due Soon Alerts (≤ ${dueDays})`,
+        rule: `Rule: Deadline within ${dueDays} & uncompleted`,
+        chip: dueSoon.enabled ? `Due Soon: ≤${dueSoon.days} ${dueSoon.days === 1 ? 'day' : 'days'}` : 'Due Soon: off',
+      },
+      inactive: {
+        title: `Stalled & Inactive Alerts (≥ ${plural(stalled.days, 'Day')})`,
+        rule: `Rule: No activity for ${stalled.days}+ consecutive days`,
+        chip: stalled.enabled ? `Inactive: ≥${stalled.days} days` : 'Inactive: off',
+      },
+      priority: { chip: highPriority.enabled ? KINDS.priority.chip : 'High Pri: off' },
+    },
+    rules: [
+      { kind: 'overdue', name: '1. Overdue Boundary', formula: 'now() > deadline', text: 'Triggers when today is past the deadline and the status is not Done.' },
+      {
+        kind: 'due',
+        name: '2. Near-Term Horizon',
+        formula: `days_left ≤ ${dueSoon.days}`,
+        text: `Triggers when the deadline is within ${dueDays} and the status is not Done.${dueSoon.enabled ? '' : off}`,
+      },
+      {
+        kind: 'inactive',
+        name: '3. Inactivity Threshold',
+        formula: `idle_days ≥ ${stalled.days}`,
+        text: `Triggers when a task that isn't done hasn't been updated for ${stalled.days}+ days, whatever its status or priority${highPriority.enabled ? ' (except tasks already flagged by Rule 4)' : ''}.${stalled.enabled ? '' : off}`,
+      },
+      {
+        kind: 'priority',
+        name: '4. High Urgency Stall',
+        formula: "pri = 'High' & status = 'To Do'",
+        text: `Flags high-priority tasks that have not been started yet.${highPriority.enabled ? '' : off}`,
+      },
+    ],
+  };
+}
 
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const percent = (n, total) => (total ? Math.round((n / total) * 100) : 0);
@@ -179,6 +215,10 @@ function EarlyAlerts({ user, workspaces, onNavigate, onSignOut }) {
   const [version, setVersion] = useState(0);
   const [filter, setFilter] = useState('all'); // 'all' | 'unread' | a rule kind
   const [workspaceFilter, setWorkspaceFilter] = useState('all');
+  // Section titles, chips and the Rule Transparency card follow the user's saved rule settings
+  const alertSettings = useAlertSettings(user);
+  const texts = useMemo(() => ruleTexts(alertSettings), [alertSettings]);
+  const kindInfo = (k) => ({ ...KINDS[k], ...texts.kinds[k] });
 
   // Re-sync whenever a task changes elsewhere (e.g. edited in another view)
   useEffect(() => {
@@ -324,7 +364,7 @@ function EarlyAlerts({ user, workspaces, onNavigate, onSignOut }) {
             <div className="ea-banner__chips">
               {RULE_ORDER.map((k) => (
                 <span key={k} className={`ea-chip ea-chip--${k}`}>
-                  <span className="ea-chip__dot" /> {KINDS[k].chip}
+                  <span className="ea-chip__dot" /> {kindInfo(k).chip}
                 </span>
               ))}
             </div>
@@ -374,7 +414,7 @@ function EarlyAlerts({ user, workspaces, onNavigate, onSignOut }) {
               !loadError &&
               sectionKinds.map((k) => {
                 const items = visible.filter((a) => a.kind === k);
-                const kind = KINDS[k];
+                const kind = kindInfo(k);
                 const emptyMessage =
                   filter === 'unread' && countOf(k) > 0
                     ? 'All alerts for this rule have been read.'
@@ -419,7 +459,7 @@ function EarlyAlerts({ user, workspaces, onNavigate, onSignOut }) {
                 conditions:
               </p>
               <ul className="ea-rules">
-                {RULES.map((r) => (
+                {texts.rules.map((r) => (
                   <li key={r.kind} className="ea-rule" style={{ '--kind': KINDS[r.kind].color }}>
                     <div className="ea-rule__head">
                       <span className="ea-rule__name">{r.name}</span>

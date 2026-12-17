@@ -5,6 +5,7 @@ const bcrypt = require('bcryptjs');
 const multer = require('multer');
 const pool = require('../db');
 const { missingFields, buildUpdate } = require('../utils');
+const { loadSettings, validateSettings, saveSettings } = require('../alertSettings');
 
 const router = express.Router();
 
@@ -159,6 +160,25 @@ router.delete('/:id/photo', async (req, res) => {
   await pool.query('UPDATE `user` SET profile_photo = NULL WHERE user_id = ?', [req.params.id]);
   deleteUploadedPhoto(user.profile_photo);
   res.json({ ...user, profile_photo: null });
+});
+
+// GET /api/users/:id/alert-settings  (get_alert_settings) - the user's early-alert rule settings;
+// defaults when they never saved any ("saved": false)
+router.get('/:id/alert-settings', async (req, res) => {
+  if (!(await findPublicUser(req.params.id))) return res.status(404).json({ error: 'User not found' });
+  const { settings, saved } = await loadSettings(req.params.id);
+  res.json({ ...settings, saved });
+});
+
+// PUT /api/users/:id/alert-settings  (update_alert_settings)
+// { dueSoon: { enabled, days 1-7 }, stalled: { enabled, days 3-14 }, highPriority: { enabled } }
+router.put('/:id/alert-settings', async (req, res) => {
+  const { settings, error } = validateSettings(req.body);
+  if (error) return res.status(400).json({ error });
+  if (!(await findPublicUser(req.params.id))) return res.status(404).json({ error: 'User not found' });
+
+  await saveSettings(req.params.id, settings);
+  res.json({ ...settings, saved: true });
 });
 
 // DELETE /api/users/:id  (delete_user) - cascades to workspaces, tasks, reflections

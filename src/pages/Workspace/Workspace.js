@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import {
   CalendarIcon,
@@ -17,6 +17,7 @@ import {
 } from '../../components/Icons';
 import { deleteTask, listTasks } from '../../services/tasks';
 import { deleteWorkspace } from '../../services/workspaces';
+import useAlertSettings from '../../hooks/useAlertSettings';
 import { matchRules, parseDate } from '../../utils/alertRules';
 import GanttChart from './GanttChart';
 import TaskDrawer from './TaskDrawer';
@@ -82,11 +83,13 @@ const formatShort = (date) => date.toLocaleDateString(undefined, { month: 'short
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const progressOf = (task) => (task.subtasks.total ? Math.round((task.subtasks.done / task.subtasks.total) * 100) : 0);
 
-// Early-alert rules (same rules as the Settings page). Returns null when the task is healthy.
-function alertFor(task) {
+// Early-alert rules, using the user's settings from the Settings page. Returns null when the
+// task is healthy.
+function alertForTask(task, settings) {
   const [match] = matchRules(
     { status: task.status, priority: task.priority, deadline: task.deadline, lastActivity: task.last_activity },
-    today
+    today,
+    settings
   );
   if (!match) return null;
   if (match.kind === 'overdue') return { kind: 'overdue', text: `Overdue by ${plural(match.days, 'day')}` };
@@ -100,12 +103,11 @@ function alertFor(task) {
 
 // ---------- Components ----------
 
-function TaskCard({ task, onOpen, onEdit, onDelete }) {
+function TaskCard({ task, alert, onOpen, onEdit, onDelete }) {
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
   const done = task.status === 'Done';
-  const alert = alertFor(task);
   const pct = progressOf(task);
 
   const confirmDelete = async () => {
@@ -213,6 +215,9 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
   const [status, setStatus] = useState('all');
   const [deadline, setDeadline] = useState('all');
   const [alertsOnly, setAlertsOnly] = useState(false);
+  // The user's alert rule settings, so the board's badges match the Early Alerts page
+  const alertSettings = useAlertSettings(user);
+  const alertFor = useCallback((task) => alertForTask(task, alertSettings), [alertSettings]);
   // 'board' (Kanban) or 'timeline' (Gantt); remembered in this browser
   const [view, setView] = useState(() => {
     try {
@@ -291,7 +296,7 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
 
   const totalDone = tasks.filter((t) => t.status === 'Done').length;
   const completion = tasks.length ? Math.round((totalDone / tasks.length) * 100) : 0;
-  const alerted = tasks.filter(alertFor);
+  const alerted = tasks.filter((t) => alertFor(t));
   const overdueCount = alerted.filter((t) => alertFor(t).kind === 'overdue').length;
   const atRiskCount = alerted.length - overdueCount;
 
@@ -304,7 +309,7 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
         DEADLINE_FILTERS[deadline].test(t) &&
         (!alertsOnly || alertFor(t))
     );
-  }, [tasks, query, priority, deadline, alertsOnly]);
+  }, [tasks, query, priority, deadline, alertsOnly, alertFor]);
 
   const columns = COLUMNS.filter((c) => status === 'all' || c.status === status);
 
@@ -542,6 +547,7 @@ function Workspace({ user, workspaces, workspace, onWorkspaceDeleted, onNavigate
                     <TaskCard
                       key={task.task_id}
                       task={task}
+                      alert={alertFor(task)}
                       onOpen={(t) => onNavigate('subtask', workspace.workspace_id, t.row)}
                       onEdit={(t) => setDrawer({ task: t.row })}
                       onDelete={handleTaskDelete}

@@ -19,22 +19,34 @@ export const parseDate = (value) => (value ? new Date(String(value).replace(' ',
 // Whole days from `today` to `date` (negative when `date` is in the past)
 export const daysUntil = (date, today = startOfToday()) => Math.round((date - today) / DAY);
 
+// The user's rule settings from the Settings page (saved in the alert_settings table);
+// these are the defaults for a user who never changed them. Rule 1 (Overdue) is always on.
+export const DEFAULT_ALERT_SETTINGS = {
+  dueSoon: { enabled: true, days: DUE_SOON_DAYS }, // Rule 2: deadline within `days` days
+  stalled: { enabled: true, days: INACTIVE_DAYS }, // Rule 3: no activity for `days` days or more
+  highPriority: { enabled: true }, // Rule 4: High priority still in To Do
+};
+
 // Returns every rule a task matches, in RULE_ORDER, as [{ kind, days }].
 // `task` needs: status, priority, deadline (Date | null), lastActivity (Date).
-export function matchRules(task, today = startOfToday()) {
+// `settings` holds the user's thresholds and which of Rules 2-4 are switched on.
+export function matchRules(task, today = startOfToday(), settings = DEFAULT_ALERT_SETTINGS) {
   if (task.status === 'Done') return [];
   const matches = [];
 
+  // Rule 1 (always on): deadline passed. Rule 2: deadline within settings.dueSoon.days
   const days = task.deadline ? daysUntil(task.deadline, today) : null;
   if (days !== null && days < 0) matches.push({ kind: 'overdue', days: -days });
-  else if (days !== null && days <= DUE_SOON_DAYS) matches.push({ kind: 'due', days });
+  else if (days !== null && settings.dueSoon.enabled && days <= settings.dueSoon.days) {
+    matches.push({ kind: 'due', days });
+  }
 
   // Rule 4: High priority but not started
-  const highNotStarted = task.priority === 'High' && task.status === 'To Do';
+  const highNotStarted = settings.highPriority.enabled && task.priority === 'High' && task.status === 'To Do';
 
-  // Rule 3: any unfinished task idle for INACTIVE_DAYS or more, except ones Rule 4 already flags
+  // Rule 3: any unfinished task idle for settings.stalled.days or more, except ones Rule 4 already flags
   const idle = -daysUntil(task.lastActivity, today);
-  if (idle >= INACTIVE_DAYS && !highNotStarted) {
+  if (settings.stalled.enabled && idle >= settings.stalled.days && !highNotStarted) {
     matches.push({ kind: 'inactive', days: idle });
   }
 

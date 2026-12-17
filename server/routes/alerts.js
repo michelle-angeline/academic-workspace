@@ -2,6 +2,7 @@ const express = require('express');
 const pool = require('../db');
 const { missingFields } = require('../utils');
 const { ALERT_TYPES, RULE_ORDER, matchRules, alertMessage } = require('../alertRules');
+const { loadSettings } = require('../alertSettings');
 
 const router = express.Router();
 
@@ -13,6 +14,9 @@ const KIND_BY_TYPE = Object.fromEntries(Object.entries(ALERT_TYPES).map(([kind, 
 async function syncAlerts(userId) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
+
+  // The user's own thresholds / switched-off rules from the Settings page
+  const { settings } = await loadSettings(userId);
 
   const [tasks] = await pool.query(
     `SELECT t.*, w.workspace_name
@@ -32,7 +36,7 @@ async function syncAlerts(userId) {
   // What should exist right now, keyed by "task_id|alert_type"
   const wanted = new Map();
   for (const task of tasks) {
-    for (const { kind, days } of matchRules(task, today)) {
+    for (const { kind, days } of matchRules(task, today, settings)) {
       wanted.set(`${task.task_id}|${ALERT_TYPES[kind]}`, { task, kind, days, message: alertMessage(kind, days, task) });
     }
   }

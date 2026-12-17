@@ -24,22 +24,33 @@ const parseDate = (value) => (value ? new Date(String(value).replace(' ', 'T')) 
 
 const daysUntil = (date, today) => Math.round((date - today) / DAY);
 
-// Returns every rule a task row matches, in RULE_ORDER, as [{ kind, days }]
-function matchRules(row, today = startOfToday()) {
+// The user's rule settings (see alertSettings.js); used when none are given
+const DEFAULT_SETTINGS = {
+  dueSoon: { enabled: true, days: DUE_SOON_DAYS },
+  stalled: { enabled: true, days: INACTIVE_DAYS },
+  highPriority: { enabled: true },
+};
+
+// Returns every rule a task row matches, in RULE_ORDER, as [{ kind, days }].
+// `settings` holds the user's thresholds and which of Rules 2-4 are switched on.
+function matchRules(row, today = startOfToday(), settings = DEFAULT_SETTINGS) {
   if (row.status === 'Done') return [];
   const matches = [];
 
+  // Rule 1 (always on): deadline passed. Rule 2: deadline within settings.dueSoon.days
   const deadline = parseDate(row.deadline);
   const days = deadline ? daysUntil(deadline, today) : null;
   if (days !== null && days < 0) matches.push({ kind: 'overdue', days: -days });
-  else if (days !== null && days <= DUE_SOON_DAYS) matches.push({ kind: 'due', days });
+  else if (days !== null && settings.dueSoon.enabled && days <= settings.dueSoon.days) {
+    matches.push({ kind: 'due', days });
+  }
 
   // Rule 4: High priority but not started
-  const highNotStarted = row.priority === 'High' && row.status === 'To Do';
+  const highNotStarted = settings.highPriority.enabled && row.priority === 'High' && row.status === 'To Do';
 
-  // Rule 3: any unfinished task idle for INACTIVE_DAYS or more, except ones Rule 4 already flags
+  // Rule 3: any unfinished task idle for settings.stalled.days or more, except ones Rule 4 already flags
   const idle = -daysUntil(parseDate(row.updated_at || row.created_at), today);
-  if (idle >= INACTIVE_DAYS && !highNotStarted) {
+  if (settings.stalled.enabled && idle >= settings.stalled.days && !highNotStarted) {
     matches.push({ kind: 'inactive', days: idle });
   }
 
@@ -78,4 +89,4 @@ function alertMessage(kind, days, row) {
   return message.slice(0, 255);
 }
 
-module.exports = { ALERT_TYPES, RULE_ORDER, matchRules, alertMessage };
+module.exports = { ALERT_TYPES, RULE_ORDER, DEFAULT_SETTINGS, matchRules, alertMessage };

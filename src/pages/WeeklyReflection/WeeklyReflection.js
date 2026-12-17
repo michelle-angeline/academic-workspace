@@ -13,6 +13,7 @@ import {
   TrendingUpIcon,
   WarningIcon,
 } from '../../components/Icons';
+import useAlertSettings from '../../hooks/useAlertSettings';
 import { createReflection, listReflections, updateReflection } from '../../services/reflections';
 import { listTasks } from '../../services/tasks';
 import { DAY, matchRules, parseDate } from '../../utils/alertRules';
@@ -45,7 +46,7 @@ const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 // ---------- Weekly metrics from the user's tasks ----------
 
-function weeklyMetrics(taskEntries, week) {
+function weeklyMetrics(taskEntries, week, alertSettings) {
   const lastWeekStart = new Date(week.start.getTime() - 7 * DAY);
   const inRange = (d, from, to) => d && d >= from && d <= to;
 
@@ -64,7 +65,7 @@ function weeklyMetrics(taskEntries, week) {
   const completed = done.filter((t) => inRange(t.lastActivity, week.start, week.end));
   const completedLastWeek = done.filter((t) => inRange(t.lastActivity, lastWeekStart, week.start)).length;
 
-  const rules = tasks.map((t) => ({ task: t, kinds: matchRules(t).map((m) => m.kind) }));
+  const rules = tasks.map((t) => ({ task: t, kinds: matchRules(t, undefined, alertSettings).map((m) => m.kind) }));
   const overdue = rules.filter((r) => r.kinds.includes('overdue')).map((r) => r.task);
   const stalled = rules.filter((r) => r.kinds.includes('inactive')).length;
 
@@ -223,7 +224,11 @@ function WeeklyReflection({ user, workspaces, onNavigate, onSignOut }) {
     };
   }, [workspaces]);
 
-  const metrics = useMemo(() => (taskEntries ? weeklyMetrics(taskEntries, week) : null), [taskEntries, week]);
+  const alertSettings = useAlertSettings(user);
+  const metrics = useMemo(
+    () => (taskEntries ? weeklyMetrics(taskEntries, week, alertSettings) : null),
+    [taskEntries, week, alertSettings]
+  );
 
   // Creates this week's reflection; once submitted, it is changed with "Update Reflection" in the history
   const submit = async (e) => {

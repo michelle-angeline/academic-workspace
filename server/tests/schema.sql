@@ -52,6 +52,18 @@ CREATE TABLE IF NOT EXISTS `subtask` (
   CONSTRAINT `fk_subtask_task` FOREIGN KEY (`task_id`) REFERENCES `task` (`task_id`) ON DELETE CASCADE ON UPDATE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE IF NOT EXISTS `alert_settings` (
+  `user_id` int(11) NOT NULL,
+  `due_soon_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `due_soon_days` int(11) NOT NULL DEFAULT 3,
+  `inactive_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `inactive_days` int(11) NOT NULL DEFAULT 7,
+  `high_priority_enabled` tinyint(1) NOT NULL DEFAULT 1,
+  `updated_at` datetime NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`user_id`),
+  CONSTRAINT `fk_alert_settings_user` FOREIGN KEY (`user_id`) REFERENCES `user` (`user_id`) ON DELETE CASCADE ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE IF NOT EXISTS `alert` (
   `alert_id` int(11) NOT NULL AUTO_INCREMENT,
   `alert_type` varchar(50) NOT NULL,

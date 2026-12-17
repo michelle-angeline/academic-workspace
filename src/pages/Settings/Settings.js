@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import AppLayout from '../../components/AppLayout/AppLayout';
 import Avatar from '../../components/Avatar';
 import {
@@ -23,6 +23,8 @@ import {
   UserIcon,
 } from '../../components/Icons';
 import useAlertCount from '../../hooks/useAlertCount';
+import { cachedAlertSettings, getAlertSettings, saveAlertSettings } from '../../services/alertSettings';
+import { DEFAULT_ALERT_SETTINGS } from '../../utils/alertRules';
 import { changePassword, removeProfilePhoto, updateProfile, uploadProfilePhoto } from '../../services/users';
 import './Settings.css';
 
@@ -38,23 +40,26 @@ const TABS = [
   { id: 'sessions', label: 'Sessions & Access', Icon: MonitorIcon, disabled: true },
 ];
 
-// Alert rules have no table in the database yet, so they are kept in this browser per user.
-const DEFAULT_RULES = {
-  dueSoon: { enabled: true, days: 3 },
-  stalled: { enabled: true, days: 7 },
-  highPriority: { enabled: true },
-};
+// Alert rules are saved in the database (alert_settings table) and used by the server's alert
+// engine. Before that they were kept only in this browser under this key: if the database has
+// nothing yet, those old browser settings are moved into the database once.
+const DEFAULT_RULES = DEFAULT_ALERT_SETTINGS;
+const legacyRulesKey = (userId) => `athena.alertRules.${userId ?? 'guest'}`;
 
-const rulesKey = (user) => `athena.alertRules.${user?.user_id ?? 'guest'}`;
-
-function loadRules(user) {
+function readLegacyRules(userId) {
   try {
-    const saved = JSON.parse(localStorage.getItem(rulesKey(user)));
-    if (saved) return { ...DEFAULT_RULES, ...saved };
+    const saved = JSON.parse(localStorage.getItem(legacyRulesKey(userId)));
+    if (saved) {
+      return {
+        dueSoon: { ...DEFAULT_RULES.dueSoon, ...saved.dueSoon },
+        stalled: { ...DEFAULT_RULES.stalled, ...saved.stalled },
+        highPriority: { ...DEFAULT_RULES.highPriority, ...saved.highPriority },
+      };
+    }
   } catch {
-    // Storage unavailable or corrupted: fall back to defaults
+    // Storage unavailable or corrupted: nothing to move
   }
-  return DEFAULT_RULES;
+  return null;
 }
 
 // Summary line above the alert rules: how many alerts are active and which workspaces were checked.
@@ -200,9 +205,33 @@ function Settings({ user, workspaces, onUserUpdated, onNavigate, onSignOut }) {
   const [savingPassword, setSavingPassword] = useState(false);
 
   // Alert rules
-  const [rules, setRules] = useState(() => loadRules(user));
+  const [rules, setRules] = useState(() => cachedAlertSettings(user.user_id));
+  const [rulesLoaded, setRulesLoaded] = useState(false);
+  const [savingRules, setSavingRules] = useState(false);
   const [rulesMessage, setRulesMessage] = useState(null);
   const alertCount = useAlertCount(user, workspaces);
+
+  // Load the saved rules from the database (moving old browser-only settings over once)
+  const userId = user.user_id;
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        let { settings, saved } = await getAlertSettings(userId);
+        const legacy = readLegacyRules(userId);
+        if (!saved && legacy) settings = await saveAlertSettings(userId, legacy);
+        if (legacy) localStorage.removeItem(legacyRulesKey(userId));
+        if (!cancelled) setRules(settings);
+      } catch (err) {
+        if (!cancelled) setRulesMessage({ type: 'error', text: err.message });
+      } finally {
+        if (!cancelled) setRulesLoaded(true);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [userId]);
 
   const goToTab = (id) => {
     setActiveTab(id);
@@ -326,12 +355,17 @@ function Settings({ user, workspaces, onUserUpdated, onNavigate, onSignOut }) {
     setRulesMessage(null);
   };
 
-  const saveRules = () => {
+  // Saved to the database; alerts everywhere are re-checked with the new rules right away
+  const saveRules = async () => {
+    setSavingRules(true);
+    setRulesMessage(null);
     try {
-      localStorage.setItem(rulesKey(user), JSON.stringify(rules));
-      setRulesMessage({ type: 'success', text: 'Alert rules saved.' });
-    } catch {
-      setRulesMessage({ type: 'error', text: 'Could not save alert rules in this browser.' });
+      setRules(await saveAlertSettings(user.user_id, rules));
+      setRulesMessage({ type: 'success', text: 'Alert rules saved. Alerts now use these rules.' });
+    } catch (err) {
+      setRulesMessage({ type: 'error', text: err.message });
+    } finally {
+      setSavingRules(false);
     }
   };
 
@@ -611,8 +645,8 @@ function Settings({ user, workspaces, onUserUpdated, onNavigate, onSignOut }) {
                   onChange={(days) => updateRule('stalled', { days })}
                 />
                 <p className="settings-rule__note settings-rule__note--purple">
-                  <InfoIcon width={13} height={13} /> Tasks idle for longer than {rules.stalled.days} days trigger
-                  stalled alerts.
+                  <InfoIcon width={13} height={13} /> Tasks with no activity for {rules.stalled.days} days or more
+                  trigger stalled alerts.
                 </p>
               </div>
               <Toggle
@@ -645,8 +679,13 @@ function Settings({ user, workspaces, onUserUpdated, onNavigate, onSignOut }) {
               <RotateCcwIcon width={14} height={14} /> Restore Defaults
             </button>
             <Message message={rulesMessage} />
-            <button type="button" className="settings-btn settings-btn--primary" onClick={saveRules}>
-              <CheckIcon width={15} height={15} /> Save Alert Rules
+            <button
+              type="button"
+              className="settings-btn settings-btn--primary"
+              onClick={saveRules}
+              disabled={!rulesLoaded || savingRules}
+            >
+              <CheckIcon width={15} height={15} /> {savingRules ? 'Saving…' : 'Save Alert Rules'}
             </button>
           </div>
         </section>

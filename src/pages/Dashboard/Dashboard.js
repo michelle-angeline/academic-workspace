@@ -18,6 +18,7 @@ import {
   ZapIcon,
 } from '../../components/Icons';
 import AppLayout from '../../components/AppLayout/AppLayout';
+import useAlertSettings from '../../hooks/useAlertSettings';
 import { listReflections } from '../../services/reflections';
 import { listTasks } from '../../services/tasks';
 import { DAY, daysUntil, matchRules, parseDate, startOfToday } from '../../utils/alertRules';
@@ -76,6 +77,7 @@ function Dashboard({ user, workspaces, onNavigate, onSignOut }) {
   const fullName = user?.name?.trim() || 'Student';
   const firstName = fullName.split(/\s+/)[0];
   const today = useMemo(startOfToday, []);
+  const alertSettings = useAlertSettings(user);
   const weekStart = useMemo(() => mondayOf(today), [today]);
 
   // Tasks of every workspace
@@ -117,9 +119,9 @@ function Dashboard({ user, workspaces, onNavigate, onSignOut }) {
           lastActivity: parseDate(row.updated_at || row.created_at),
           workspace,
         };
-        return { ...task, rules: matchRules(task, today) };
+        return { ...task, rules: matchRules(task, today, alertSettings) };
       }),
-    [taskEntries, today]
+    [taskEntries, today, alertSettings]
   );
 
   const colorOf = (workspaceId) => {

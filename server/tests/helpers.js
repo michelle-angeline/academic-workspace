@@ -3,7 +3,22 @@
 const pool = require('../db');
 const { testDbName } = require('./testDb');
 
-const TABLES = ['alert', 'subtask', 'task', 'reflection', 'workspace', 'user'];
+const TABLES = ['alert', 'subtask', 'task', 'reflection', 'workspace', 'alert_settings', 'user'];
+
+// Saves custom early-alert rule settings for a user (merged over the defaults)
+async function setAlertSettings(userId, { dueSoon = {}, stalled = {}, highPriority = {} } = {}) {
+  const s = {
+    dueSoon: { enabled: true, days: 3, ...dueSoon },
+    stalled: { enabled: true, days: 7, ...stalled },
+    highPriority: { enabled: true, ...highPriority },
+  };
+  await pool.query(
+    `INSERT INTO alert_settings
+       (user_id, due_soon_enabled, due_soon_days, inactive_enabled, inactive_days, high_priority_enabled)
+     VALUES (?, ?, ?, ?, ?, ?)`,
+    [userId, s.dueSoon.enabled, s.dueSoon.days, s.stalled.enabled, s.stalled.days, s.highPriority.enabled]
+  );
+}
 
 // Empties every table (children first, so foreign keys are never violated).
 // Uses DELETE, not TRUNCATE: TRUNCATE drops and recreates the table inside MariaDB, and dropping
@@ -90,5 +105,6 @@ module.exports = {
   createTask,
   createSubtask,
   createAlert,
+  setAlertSettings,
   count,
 };
