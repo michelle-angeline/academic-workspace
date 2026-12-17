@@ -19,7 +19,7 @@ import './AppLayout.css';
 // `activeWorkspaceId` highlights the open workspace on the Workspace page.
 function AppLayout({ user, workspaces, active, activeWorkspaceId, onNavigate, onSignOut, children }) {
   const fullName = user?.name?.trim() || 'Student';
-  const alertCount = useAlertCount(user, workspaces);
+  const alertCount = useAlertCount(user, workspaces, { unreadOnly: true });
   const reflectionSubmitted = useReflectionSubmitted(user);
 
   return (
@@ -77,11 +77,9 @@ function AppLayout({ user, workspaces, active, activeWorkspaceId, onNavigate, on
           >
             <BellIcon width={18} height={18} />
             Early Alerts
-            {alertCount !== null && (
-              <span
-                className={`dash-nav__count ${alertCount === 0 ? 'dash-nav__count--zero' : ''}`}
-                aria-label={`${alertCount} early alert${alertCount === 1 ? '' : 's'}`}
-              >
+            {/* Unread alerts only; hidden once everything is read */}
+            {alertCount > 0 && (
+              <span className="dash-nav__count" aria-label={`${alertCount} unread alert${alertCount === 1 ? '' : 's'}`}>
                 {alertCount}
               </span>
             )}
@@ -141,7 +139,7 @@ function AppLayout({ user, workspaces, active, activeWorkspaceId, onNavigate, on
           <button
             type="button"
             className="dash-icon-btn dash-bell"
-            aria-label={alertCount ? `Early alerts (${alertCount})` : 'Early alerts'}
+            aria-label={alertCount ? `Early alerts (${alertCount} unread)` : 'Early alerts'}
             onClick={() => onNavigate('early-alerts')}
           >
             <BellIcon width={19} height={19} />

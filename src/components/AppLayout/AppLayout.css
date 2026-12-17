@@ -288,12 +288,6 @@ button.dash-nav__workspace--active:hover {
   font-weight: 700;
 }
 
-/* No alerts: show the 0 in a calm grey instead of red */
-.dash-nav__count--zero {
-  background: var(--tile);
-  color: var(--text-muted);
-}
-
 /* The badge row is the widest in the sidebar: tighten its spacing so icon, label and badge all fit */
 .dash-nav__item:has(.dash-nav__due) {
   gap: 8px;
